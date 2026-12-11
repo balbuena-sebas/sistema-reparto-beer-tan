@@ -739,13 +739,15 @@ export const TDash = ({ K, rM, aM, cfg, mes, setMes, alertas, onR, onA, onEdit, 
       </div>
 
       {kpiExtra.length>0&&(
-        <div style={{ display:'grid',gridTemplateColumns:`repeat(${kpiExtra.length},1fr)`,gap:12,marginBottom:16 }}>
+        <div className="kpi-extra" style={{ display:'grid',gridTemplateColumns:`repeat(${kpiExtra.length},1fr)`,gap:12,marginBottom:16 }}>
           {kpiExtra.map((k,i)=>(
-            <div key={i} style={{ background:k.bg,border:`2px solid ${k.border}`,borderRadius:14,padding:'14px 16px',textAlign:'center' }}>
-              <div style={{ fontSize:24,marginBottom:4 }}>{k.icon}</div>
-              <div style={{ fontSize:22,fontWeight:900,fontFamily:'monospace',color:k.color }}>{k.value}</div>
-              <div style={{ fontSize:12,fontWeight:700,color:k.color,marginTop:2 }}>{k.sub}</div>
-              <div style={{ fontSize:11,color:'#64748b',fontWeight:700,textTransform:'uppercase',marginTop:3 }}>{k.label}</div>
+            <div key={i} className="kpi-extra-i" style={{ background:k.bg,border:`2px solid ${k.border}`,borderRadius:14,padding:'14px 16px',textAlign:'center' }}>
+              <div className="kpi-extra-ic" style={{ fontSize:24,marginBottom:4 }}>{k.icon}</div>
+              <div className="kpi-extra-tx">
+                <div style={{ fontSize:22,fontWeight:900,fontFamily:'monospace',color:k.color }}>{k.value}</div>
+                <div style={{ fontSize:12,fontWeight:700,color:k.color,marginTop:2 }}>{k.sub}</div>
+                <div style={{ fontSize:11,color:'#64748b',fontWeight:700,textTransform:'uppercase',marginTop:3 }}>{k.label}</div>
+              </div>
             </div>
           ))}
         </div>
