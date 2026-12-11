@@ -7,6 +7,7 @@ import { PERMISOS_DEFAULTS, normalizarUsuario } from "./config/permissions";
 import { mesN, isT } from "./utils/helpers";
 import Tutorial from "./components/Tutorial";
 import CargandoCerveza from "./components/CargandoCerveza";
+import ErrorTab from "./components/ErrorTab";
 
 import {
   getRegistros,
@@ -1514,6 +1515,7 @@ export default function App() {
           </div>
         )}
 
+        <ErrorTab clave={tab}>
         <Suspense fallback={<CargandoCerveza chico />}>
           {tab === "dashboard" && (
             <TDash
@@ -1692,6 +1694,7 @@ export default function App() {
         {tab === "ejecutivo" && <TEjecutivo loggedInUser={loggedInUser} />}
         {tab === "simulacion" && <TSimulacion loggedInUser={loggedInUser} cfg={cfg} ausencias={aus} />}
       </Suspense>
+        </ErrorTab>
       </main>
 
       {modal?.t === "reg" && (

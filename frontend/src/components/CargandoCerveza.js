@@ -9,7 +9,8 @@ export default function CargandoCerveza({ texto = 'Cargando…', chico = false }
 
   useEffect(() => {
     let anim = null; let vivo = true;
-    (async () => {
+    // La animación pesa ~400 KB: solo se baja si la espera se alarga, para no frenar la carga normal de la página
+    const espera = setTimeout(async () => {
       try {
         const [mod, datos] = await Promise.all([
           import('lottie-web/build/player/lottie_light'),
@@ -23,8 +24,8 @@ export default function CargandoCerveza({ texto = 'Cargando…', chico = false }
         if (quieto) anim.goToAndStop(120, true);
         setListo(true);
       } catch { /* queda el círculo */ }
-    })();
-    return () => { vivo = false; if (anim) anim.destroy(); };
+    }, 1500);
+    return () => { vivo = false; clearTimeout(espera); if (anim) anim.destroy(); };
   }, []);
 
   return (

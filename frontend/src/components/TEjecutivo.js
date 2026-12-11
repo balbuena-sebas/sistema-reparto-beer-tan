@@ -2,7 +2,7 @@
 // Lee un resumen mensual muy liviano (/api/ejecutivo) que el backend arma desde Registros, Foxtrot y Rechazos.
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../api/client';
-import { fp, isT } from '../utils/helpers';
+import { fp as fpBase, isT } from '../utils/helpers';
 import { PARAMS_DEFAULT as P } from '../simulacion/engine';
 import { Tile, Contar, Variacion, Barra, Semaforo, Evolucion, Spark, Fuentes } from './ejec/ui';
 
@@ -13,8 +13,11 @@ const suma = (m, n) => { const [y, mm] = m.split('-').map(Number); const d = new
 const hoyMes = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 const CAP_BULTOS = P.palletsPorCamion * P.bultosPorPallet;          // capacidad de un camión en bultos
-const f0 = (n) => Math.round(n).toLocaleString('es-AR');
-const f1 = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+// Formatos a prueba de vacíos: un mes puede no tener alguna fuente (Registros, Foxtrot, Rechazos) y el dato queda en null
+const ok = (n) => n != null && Number.isFinite(Number(n));
+const f0 = (n) => (ok(n) ? Math.round(n).toLocaleString('es-AR') : '—');
+const f1 = (n) => (ok(n) ? Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '—');
+const fp = (n) => (ok(n) ? fpBase(n) : '—');
 const div = (a, b) => (b ? a / b : null);
 
 // Suma varias filas (por ejemplo las localidades de una zona)
