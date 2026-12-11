@@ -30,13 +30,16 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const vacio = () => ({ rep: 0, dias: 0, bul: 0, bol: 0, cos: 0, rec: 0, per: 0, hc: 0, ha: 0, km: 0, fx: 0, _f: new Set() });
 
 // ── Romaneo del ruteador (ruteo_dias): camiones, entregas, bultos, pallets, km y horas reales por día ──
+let _ubic = null, _ubicT = 0;
 async function cargarUbicaciones() {
+  if (_ubic && Date.now() - _ubicT < 120000) return _ubic;
   try {
     const r = await query(`SELECT datos_gz FROM sim_estado WHERE clave = 'ubicaciones'`);
     if (!r.rows.length) return new Map();
     const filas = await descomprimirSafe(r.rows[0].datos_gz, []);
     const m = new Map();
     (filas || []).forEach((f) => { if (Array.isArray(f)) m.set(Number(f[0]), { nombre: f[3], loc: String(f[4] || '').trim() }); });
+    _ubic = m; _ubicT = Date.now();
     return m;
   } catch { return new Map(); }
 }
@@ -176,16 +179,25 @@ router.get('/', async (req, res) => {
     if (sumaMes(desde, 59) < hasta) desde = sumaMes(hasta, -59);       // tope: 5 años
     const forzar = req.query.refrescar === '1';
 
-    const guardados = new Set((await query(`SELECT DISTINCT mes FROM ejecutivo_mensual WHERE mes >= $1 AND mes <= $2 AND clave = '*' AND COALESCE((datos->>'v')::int, 1) >= ${VERSION}`, [desde, hasta])).rows.map((r) => r.mes));
-    for (let m = desde; m <= hasta; m = sumaMes(m, 1)) {
+    if (forzar) {   // "Recalcular": se invalidan los meses del rango y se rehacen por tandas, igual que cuando faltan
+      await query(`DELETE FROM ejecutivo_mensual WHERE mes >= $1 AND mes <= $2 AND clave = '_vacio'`, [desde, hasta]);
+      await query(`UPDATE ejecutivo_mensual SET datos = jsonb_set(datos, '{v}', '0') WHERE mes >= $1 AND mes <= $2 AND clave = '*'`, [desde, hasta]);
+    }
+    const guardados = new Set((await query(`SELECT DISTINCT mes FROM ejecutivo_mensual WHERE mes >= $1 AND mes <= $2 AND clave IN ('*', '_vacio') AND COALESCE((datos->>'v')::int, 1) >= ${VERSION}`, [desde, hasta])).rows.map((r) => r.mes));
+    // Se calculan pocos meses por consulta (los más nuevos primero); el resto queda "pendiente" y la pantalla vuelve a pedir.
+    const TOPE = 4; let hechos = 0, pendientes = 0;
+    for (let m = hasta; m >= desde; m = sumaMes(m, -1)) {
       const reciente = m >= sumaMes(hoy, -2);
-      if (forzar || reciente || !guardados.has(m)) {
+      if (reciente || !guardados.has(m)) {
+        if (!reciente && hechos >= TOPE) { pendientes += 1; continue; }
         const calc = await calcularMes(m);
         if (calc) await guardarMes(m, calc);
+        else if (!reciente) await query(`INSERT INTO ejecutivo_mensual (mes, clave, datos) VALUES ($1, '_vacio', $2) ON CONFLICT (mes, clave) DO UPDATE SET datos = EXCLUDED.datos`, [m, JSON.stringify({ v: VERSION })]);
+        if (!reciente) hechos += 1;
       }
     }
-    const filas = (await query(`SELECT mes, clave, datos FROM ejecutivo_mensual WHERE mes >= $1 AND mes <= $2 ORDER BY mes, clave`, [desde, hasta])).rows;
-    res.json({ ok: true, desde, hasta, data: filas.map((f) => ({ mes: f.mes, clave: f.clave, ...f.datos })) });
+    const filas = (await query(`SELECT mes, clave, datos FROM ejecutivo_mensual WHERE mes >= $1 AND mes <= $2 AND clave <> '_vacio' ORDER BY mes, clave`, [desde, hasta])).rows;
+    res.json({ ok: true, desde, hasta, pendientes, data: filas.map((f) => ({ mes: f.mes, clave: f.clave, ...f.datos })) });
   } catch (err) {
     console.error('GET /ejecutivo:', err.message);
     res.status(500).json({ ok: false, error: 'Error al calcular el resumen ejecutivo' });

@@ -73,8 +73,12 @@ export function TEjecutivo({ loggedInUser }) {
   const cargar = useCallback(async (forzar = false) => {
     setCargando(true); setError('');
     try {
-      const r = await apiFetch(`/api/ejecutivo?desde=${suma(actual, -(n - 1))}&hasta=${actual}${forzar ? '&refrescar=1' : ''}`);
-      setFilas(r.data || []);
+      // El servidor calcula unos pocos meses por vez; se vuelve a pedir hasta completar (los meses ya calculados quedan guardados)
+      for (let k = 0; k < 10; k += 1) {
+        const r = await apiFetch(`/api/ejecutivo?desde=${suma(actual, -(n - 1))}&hasta=${actual}${forzar && k === 0 ? '&refrescar=1' : ''}`);
+        setFilas(r.data || []);
+        if (!r.pendientes) break;
+      }
     } catch (e) { setError(e.message || 'No se pudo cargar'); }
     setCargando(false);
   }, [n, actual]);

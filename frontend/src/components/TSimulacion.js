@@ -927,19 +927,20 @@ export function TSimulacion({ loggedInUser, cfg, ausencias }) {
           <b>Total: {pedidos.data.clientes.length} clientes · {f0(pedidos.data.clientes.reduce((t, c) => t + c.b, 0))} bultos</b>
         </div>
       )}
-      <div className="sim-sub" style={{ marginTop: 8 }}>
-        {pedidos?.data ? <>Vigente: <b>{pedidos.data.archivo}</b> para el <b>{fechaLarga(pedidos.data.fechaEntrega)}</b>
-          {pedidos.updatedBy ? <> · cargó {decodeURIComponent(pedidos.updatedBy)}</> : null}
-          {pedidos.updatedAt ? <> · {new Date(pedidos.updatedAt).toLocaleString('es-AR')}</> : null}</> : 'Todavía no hay pedidos cargados.'}
-        <br />Ubicaciones conocidas: {f0(ubicItems.length)} clientes. El romaneo del ruteador y la maestra de clientes se suben en <b>📂 Importar</b>.
+      <div className="sim-vig">
+        {pedidos?.data ? <>
+          <span className="sim-vig-t" title={pedidos.data.archivo}>📄 <b>Pedidos vigentes</b> · entrega {fechaLarga(pedidos.data.fechaEntrega)}</span>
+          <span className="sim-pill">{f0(pedidos.data.clientes.length)} clientes</span>
+          <Ayuda texto={`Archivo: ${pedidos.data.archivo}.${pedidos.updatedBy ? ` Cargó ${decodeURIComponent(pedidos.updatedBy)}` : ''}${pedidos.updatedAt ? ` el ${new Date(pedidos.updatedAt).toLocaleString('es-AR')}` : ''}. Ubicaciones conocidas: ${f0(ubicItems.length)} clientes. El romaneo del ruteador y la maestra de clientes se suben en Importar.`} />
+        </> : <><span className="sim-vig-t">Todavía no hay pedidos cargados.</span>
+          <Ayuda texto="El romaneo del ruteador y la maestra de clientes se suben en Importar." /></>}
       </div>
     </section>
   );
 
   const tarjetaLocs = pedidos?.data && (
     <section className="sim-card">
-      <h3>📍 Localidades que salen{fechaPedidos ? ` el ${fechaLarga(fechaPedidos)}` : ''}</h3>
-      <div className="sim-sub" style={{ marginBottom: 8 }}>Destildá las que ese día no se reparten (por ejemplo Cachari si se va el miércoles): se sacan de la simulación y quedan para otro día. A la derecha podés fijar cuántos camiones salen (vacío = lo calcula solo).</div>
+      <h3>📍 Localidades que salen{fechaPedidos ? ` el ${fechaLarga(fechaPedidos)}` : ''} <Ayuda texto="Destildá las que ese día no se reparten (por ejemplo Cachari si se va el miércoles): se sacan de la simulación y quedan para otro día. A la derecha podés fijar cuántos camiones salen (vacío = lo calcula solo)." /></h3>
       <div className="sim-row" style={{ marginBottom: 8 }}>
         <button className="sim-btn" disabled={!excluidas.length} onClick={() => guardarAsig(ausentes, cubre, manual, [])}>✔ Que salgan todas</button>
         <button className="sim-btn" disabled={excluidas.length === locsPedidos.length} onClick={() => guardarAsig(ausentes, cubre, manual, locsPedidos.map((o) => o.loc))}>✖ Ninguna</button>
@@ -985,12 +986,13 @@ export function TSimulacion({ loggedInUser, cfg, ausencias }) {
       {encabezadoPaso(1)}
       {tarjetaPedidos}
       {cambios && (cambios.salen + cambios.entran + cambios.cambian > 0) && (
-        <div className="sim-msg">
-          <b>Cambios desde la carga anterior</b> ({pedidos.data.anterior.archivo}):{' '}
-          {cambios.salen > 0 && <>salieron <b>{cambios.salen}</b> clientes ({txtLoc(cambios.salenPorLoc)}). </>}
-          {cambios.entran > 0 && <>Entraron <b>{cambios.entran}</b> nuevos ({txtLoc(cambios.entranPorLoc)}). </>}
-          {cambios.cambian > 0 && <>{cambios.cambian} cambiaron de bultos. </>}
-          Bultos: {f0(cambios.bultosAntes)} → <b>{f0(cambios.bultosAhora)}</b>.
+        <div className="sim-msg sim-cambios">
+          <b>Cambios vs carga anterior</b>
+          {cambios.entran > 0 && <span className="sim-pill ok">+{cambios.entran} nuevos</span>}
+          {cambios.salen > 0 && <span className="sim-pill">−{cambios.salen} salieron</span>}
+          {cambios.cambian > 0 && <span className="sim-pill">{cambios.cambian} con otros bultos</span>}
+          <span>Bultos {f0(cambios.bultosAntes)} → <b>{f0(cambios.bultosAhora)}</b></span>
+          <Ayuda texto={`Comparado con ${pedidos.data.anterior.archivo}. ${cambios.salen > 0 ? `Salieron: ${txtLoc(cambios.salenPorLoc)}. ` : ''}${cambios.entran > 0 ? `Entraron: ${txtLoc(cambios.entranPorLoc)}.` : ''}`} />
         </div>
       )}
       {ubic.size === 0 && pedidos?.data && (
@@ -1729,7 +1731,7 @@ export function TSimulacion({ loggedInUser, cfg, ausencias }) {
           <div className="sim-top">
             <div>
               <h2 className="sim-title">🧭 Planificación de reparto (simulación)</h2>
-              <div className="sim-sub">{modo === 'simulacion' ? 'Planificá el reparto de mañana en 4 pasos: Pedidos → Flota y rutas → Paradas → Costos. El resumen y los avisos se actualizan solos.' : 'Lo que hizo el ruteador cada día, con su mapa.'}</div>
+              <div className="sim-sub">{modo === 'simulacion' ? 'Pedidos → Flota y rutas → Paradas → Costos' : 'Lo que hizo el ruteador cada día'} <Ayuda texto={modo === 'simulacion' ? 'Planificá el reparto de mañana en 4 pasos. El resumen y los avisos se actualizan solos.' : 'Lo que hizo el ruteador cada día, con su mapa.'} /></div>
             </div>
             <div className="sim-row">
               <span className={`sim-live ${enVivo ? 'on' : 'off'}`}>{enVivo ? '● En vivo' : '○ Reconectando…'}</span>

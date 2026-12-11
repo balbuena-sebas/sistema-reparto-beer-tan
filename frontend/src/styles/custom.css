@@ -520,57 +520,12 @@ body {
   cursor: pointer;
 }
 
-.loader {
-  width: 250px;
-  height: 50px;
-  line-height: 50px;
-  text-align: center;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  text-transform: uppercase;
-  font-weight: 900;
-  color: #ce4233;
-  letter-spacing: 0.2em;
-}
-
-.loader::before,
-.loader::after {
-  content: "";
-  display: block;
-  width: 15px;
-  height: 15px;
-  background: #ce4233;
-  position: absolute;
-  animation: load 0.7s infinite alternate ease-in-out;
-}
-
-.loader::before {
-  top: 0;
-}
-
-.loader::after {
-  bottom: 0;
-}
-
-@keyframes load {
-  0% {
-    left: 0;
-    height: 30px;
-    width: 15px;
-  }
-  50% {
-    height: 8px;
-    width: 40px;
-  }
-  100% {
-    left: 235px;
-    height: 30px;
-    width: 15px;
-  }
-}
+/* Indicador de carga sobrio (reemplaza al anterior de cuadrados) */
+.bt-cargando { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; padding: 14px 22px; background: #fff; border: 1px solid #e5e7eb; border-radius: 999px; box-shadow: 0 6px 24px rgba(10,16,32,.08); color: #475569; font: 600 14px var(--font-head); }
+.bt-cargando-en { position: static; transform: none; width: max-content; margin: 60px auto; }
+.bt-spin { width: 18px; height: 18px; border: 2.5px solid #e2e8f0; border-top-color: var(--accent, #b87c00); border-radius: 50%; animation: btGira .8s linear infinite; }
+@keyframes btGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bt-spin { animation-duration: 2.4s; } }
 
 /* ÔöÇÔöÇ Tablet (Ôëñ 900px) ÔöÇÔöÇ */
 @media (max-width: 900px) {
