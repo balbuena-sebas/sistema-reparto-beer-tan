@@ -520,37 +520,16 @@ body {
   cursor: pointer;
 }
 
-/* Indicador de carga: camión que se carga, cierra y sale (ciclo de 4,2 s) */
+/* Indicador de carga: cajón que se llena de botellas (Lottie) */
 .bt-loading-libre { background: transparent; border: 0; box-shadow: none; padding: 0; }
-.bt-camion { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 auto; }
-.bt-camion svg { width: min(300px, 80vw); height: auto; overflow: hidden; }
-.bt-camion-chico { margin: 48px auto; }
-.bt-camion-chico svg { width: min(220px, 70vw); }
-.bt-camion-tx { font: 700 13px var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: #64748b; }
-.bt-ruta { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 10 8; animation: btRuta .5s linear infinite; }
-.bt-caja-c { fill: #fff; stroke: #94a3b8; stroke-width: 2; }
-.bt-cabina { fill: #b87c00; } .bt-vidrio { fill: #fde9b0; } .bt-chasis { fill: #475569; }
-.bt-rueda circle { fill: #1e293b; stroke: #94a3b8; stroke-width: 2; } .bt-rueda line { stroke: #cbd5e1; stroke-width: 2; }
-.bt-rueda { animation: btGira .5s linear infinite; }
-.bt-cj { fill: #d99a1e; stroke: #8a5a00; stroke-width: 1.2; opacity: 0; }
-.bt-puerta { fill: #64748b; transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.08); }
-.bt-cam { animation: btCamion 4.2s ease-in-out infinite; }
-.bt-cj1 { animation: btCaja 4.2s infinite; animation-delay: 0s; } .bt-cj2 { animation: btCaja2 4.2s infinite; } .bt-cj3 { animation: btCaja3 4.2s infinite; }
-.bt-cj4 { animation: btCaja4 4.2s infinite; } .bt-cj5 { animation: btCaja5 4.2s infinite; }
-.bt-puerta { animation: btPuerta 4.2s ease-in-out infinite; }
-@keyframes btRuta { to { stroke-dashoffset: -18; } }
+.bt-carga { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 auto; }
+.bt-carga-anim { width: min(240px, 62vw); aspect-ratio: 1; }
+.bt-carga-chico { margin: 24px auto; }
+.bt-carga-chico .bt-carga-anim { width: min(170px, 50vw); }
+.bt-carga-tx { font: 700 13px var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: #64748b; }
+.bt-spin { width: 28px; height: 28px; margin: 40px 0 8px; border: 3px solid #e2e8f0; border-top-color: var(--accent, #b87c00); border-radius: 50%; animation: btGira .8s linear infinite; }
 @keyframes btGira { to { transform: rotate(360deg); } }
-@keyframes btCamion {
-  0% { transform: translateX(-150px); opacity: 0; } 4% { opacity: 1; } 16%, 70% { transform: translateX(0); opacity: 1; }
-  92% { transform: translateX(260px); opacity: 1; } 100% { transform: translateX(260px); opacity: 0; }
-}
-@keyframes btCaja  { 0%, 17% { opacity: 0; transform: translateY(-34px); } 22%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes btCaja2 { 0%, 24% { opacity: 0; transform: translateY(-34px); } 29%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes btCaja3 { 0%, 31% { opacity: 0; transform: translateY(-34px); } 36%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes btCaja4 { 0%, 38% { opacity: 0; transform: translateY(-40px); } 43%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes btCaja5 { 0%, 45% { opacity: 0; transform: translateY(-40px); } 50%, 100% { opacity: 1; transform: translateY(0); } }
-@keyframes btPuerta { 0%, 52% { transform: scaleY(.08); } 62%, 100% { transform: scaleY(1); } }
-@media (prefers-reduced-motion: reduce) { .bt-cam, .bt-cj, .bt-puerta, .bt-ruta, .bt-rueda { animation: none; } .bt-cj { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bt-spin { animation-duration: 2.4s; } }
 
 /* ÔöÇÔöÇ Tablet (Ôëñ 900px) ÔöÇÔöÇ */
 @media (max-width: 900px) {

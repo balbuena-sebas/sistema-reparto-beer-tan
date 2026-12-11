@@ -6,7 +6,7 @@ import { DC } from "./constants";
 import { PERMISOS_DEFAULTS, normalizarUsuario } from "./config/permissions";
 import { mesN, isT } from "./utils/helpers";
 import Tutorial from "./components/Tutorial";
-import CargandoCamion from "./components/CargandoCamion";
+import CargandoCerveza from "./components/CargandoCerveza";
 
 import {
   getRegistros,
@@ -75,7 +75,7 @@ const Cargando = ({ error }) => (
           </button>
         </>
       ) : (
-        <CargandoCamion />
+        <CargandoCerveza />
       )}
     </div>
   </div>
@@ -1514,7 +1514,7 @@ export default function App() {
           </div>
         )}
 
-        <Suspense fallback={<CargandoCamion chico />}>
+        <Suspense fallback={<CargandoCerveza chico />}>
           {tab === "dashboard" && (
             <TDash
               K={K}
