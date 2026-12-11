@@ -6,6 +6,7 @@ import { DC } from "./constants";
 import { PERMISOS_DEFAULTS, normalizarUsuario } from "./config/permissions";
 import { mesN, isT } from "./utils/helpers";
 import Tutorial from "./components/Tutorial";
+import CargandoCamion from "./components/CargandoCamion";
 
 import {
   getRegistros,
@@ -56,7 +57,7 @@ const TDbStats = lazy(() => import("./components/TDbStats").then(mod => ({ defau
 // ─── Pantalla de carga / error ────────────────────────────────────────────────
 const Cargando = ({ error }) => (
   <div className="bt-loading-screen">
-    <div className="bt-loading-card">
+    <div className={`bt-loading-card ${error ? '' : 'bt-loading-libre'}`}>
       {error ? (
         <>
           <div className="bt-loading-icon">⚠️</div>
@@ -74,7 +75,7 @@ const Cargando = ({ error }) => (
           </button>
         </>
       ) : (
-        <div className="bt-cargando" role="status"><span className="bt-spin" />Cargando…</div>
+        <CargandoCamion />
       )}
     </div>
   </div>
@@ -1513,7 +1514,7 @@ export default function App() {
           </div>
         )}
 
-        <Suspense fallback={<div className="bt-cargando bt-cargando-en" role="status"><span className="bt-spin" />Cargando…</div>}>
+        <Suspense fallback={<CargandoCamion chico />}>
           {tab === "dashboard" && (
             <TDash
               K={K}
