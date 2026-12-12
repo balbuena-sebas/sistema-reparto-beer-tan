@@ -27,26 +27,12 @@ const COLORES_ANIO = [
 
 // ─── Variación % con flecha ──────────────────────────────────────────────────
 const Variacion = ({ actual, anterior, invertido = false }) => {
-  if (!anterior)
-    return (
-      <span style={{ color: "var(--text3)", fontSize: 13, fontWeight: 700 }}>
-        — sin datos anteriores
-      </span>
-    );
+  if (!anterior) return <span style={{ color: 'var(--muted)', fontSize: 12 }}>Sin datos del mes anterior</span>;
   const pct = Math.round(((actual - anterior) / anterior) * 100);
   const sube = invertido ? pct < 0 : pct >= 0;
   return (
-    <span
-      style={{
-        fontSize: 14,
-        fontWeight: 800,
-        color: sube ? "#166534" : "#b91c1c",
-        background: sube ? "#dcfce7" : "#fee2e2",
-        padding: "3px 10px",
-        borderRadius: 20,
-        border: `1px solid ${sube ? "#4ade80" : "#f87171"}`,
-      }}>
-      {pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%
+    <span style={{ fontSize: 12, fontWeight: 600, color: sube ? 'var(--green)' : 'var(--red)' }}>
+      {pct >= 0 ? '▲' : '▼'} {Math.abs(pct)}% <span style={{ color: 'var(--muted)', fontWeight: 400 }}>vs mes anterior</span>
     </span>
   );
 };
@@ -382,63 +368,12 @@ const BarraH = ({ label, value, max, color, sub, badge }) => (
 );
 
 // ─── Tarjeta KPI ─────────────────────────────────────────────────────────────
-const KpiCard = ({
-  icon,
-  label,
-  value,
-  sub,
-  color,
-  bg,
-  variacion,
-  varAnterior,
-}) => (
-  <div
-    style={{
-      background: bg || "var(--bg2)",
-      border: `2px solid ${color}44`,
-      borderTop: `4px solid ${color}`,
-      borderRadius: "var(--radius-lg)",
-      padding: "18px 20px",
-      boxShadow: "var(--shadow)",
-    }}>
-    <div style={{ fontSize: 26, marginBottom: 4 }}>{icon}</div>
-    <div
-      style={{
-        fontSize: String(value).length > 9 ? 22 : 30,
-        fontWeight: 900,
-        fontFamily: "var(--font-mono)",
-        color,
-        lineHeight: 1.1,
-        wordBreak: "break-word",
-        overflowWrap: "anywhere",
-      }}>
-      {value}
-    </div>
-    <div
-      style={{
-        fontSize: 12,
-        fontWeight: 800,
-        color: "var(--text2)",
-        textTransform: "uppercase",
-        letterSpacing: "0.06em",
-        margin: "5px 0 4px",
-      }}>
-      {label}
-    </div>
-    {sub && (
-      <div
-        style={{
-          fontSize: 12,
-          color: "var(--text3)",
-          fontWeight: 600,
-          marginBottom: 6,
-        }}>
-        {sub}
-      </div>
-    )}
-    {variacion !== undefined && (
-      <Variacion actual={variacion} anterior={varAnterior} />
-    )}
+const KpiCard = ({ icon, label, value, sub, color, variacion, varAnterior }) => (
+  <div className="kpi-tile" style={{ '--kc': color || '#6b7280' }}>
+    <div className="kpi-tile-top"><span className="kpi-tile-ic">{icon}</span><span>{label}</span></div>
+    <div className={`kpi-tile-val ${String(value).length > 11 ? 'chico' : ''}`}>{value}</div>
+    {sub && <div className="kpi-tile-sub">{sub}</div>}
+    {variacion !== undefined && <Variacion actual={variacion} anterior={varAnterior} />}
   </div>
 );
 
@@ -701,36 +636,10 @@ export const TReportes = ({
       </div>
 
       {/* Tabs */}
-      <div
-        style={{
-          display: "flex",
-          gap: 6,
-          flexWrap: "wrap",
-          background: "var(--bg2)",
-          padding: "10px 14px",
-          borderRadius: "var(--radius-lg)",
-          border: "2px solid var(--border)",
-          boxShadow: "var(--shadow)",
-        }}>
+      <div className="seg-tabs" role="tablist">
         {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setSeccion(t.id)}
-            style={{
-              padding: "9px 18px",
-              borderRadius: 10,
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-head)",
-              fontSize: 14,
-              fontWeight: 700,
-              background: seccion === t.id ? "var(--accent)" : "var(--bg3)",
-              color: seccion === t.id ? "#fff" : "var(--text2)",
-              transition: "all .15s",
-              boxShadow:
-                seccion === t.id ? "0 2px 8px rgba(184,124,0,.3)" : "none",
-            }}>
-            {t.label}
+          <button key={t.id} role="tab" aria-selected={seccion === t.id} className={`seg-tab ${seccion === t.id ? 'on' : ''}`} onClick={() => setSeccion(t.id)}>
+            {t.label.replace(/^\S+\s+/, '')}
           </button>
         ))}
       </div>

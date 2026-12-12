@@ -58,12 +58,12 @@ const BarraH = ({ valor, max, color='#b91c1c' }) => (
   </div>
 );
 
-const Kpi = ({ icon, label, value, sub, color, bg, border }) => (
-  <div style={{ background:bg||'#f8fafc', border:`2px solid ${border||'#e2e8f0'}`, borderRadius:14, padding:'14px 16px', textAlign:'center' }}>
-    <div style={{ fontSize:24, marginBottom:4 }}>{icon}</div>
-    <div style={{ fontSize:20, fontWeight:900, fontFamily:'monospace', color:color||'#334155' }}>{value}</div>
-    {sub && <div style={{ fontSize:12, fontWeight:700, color:color||'#64748b', marginTop:2 }}>{sub}</div>}
-    <div style={{ fontSize:11, color:'#64748b', fontWeight:700, textTransform:'uppercase', marginTop:3, lineHeight:1.3 }}>{label}</div>
+// Tarjeta de indicador: fondo blanco, el color solo marca el ícono (bg y border quedan por compatibilidad)
+const Kpi = ({ icon, label, value, sub, color }) => (
+  <div className="kpi-tile" style={{ '--kc': color || '#6b7280' }}>
+    <div className="kpi-tile-top"><span className="kpi-tile-ic">{icon}</span><span>{label}</span></div>
+    <div className={`kpi-tile-val ${String(value).length > 11 ? 'chico' : ''}`}>{value}</div>
+    {sub && <div className="kpi-tile-sub">{sub}</div>}
   </div>
 );
 
@@ -71,23 +71,20 @@ const Modal = ({ onCerrar, children, maxWidth=700 }) => (
   <div onClick={e => e.target===e.currentTarget && onCerrar()}
     style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.5)', zIndex:1000,
       display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-    <div style={{ background:'#fff', borderRadius:20, maxWidth, width:'100%',
-      maxHeight:'92vh', overflowY:'auto', boxShadow:'0 32px 80px rgba(0,0,0,.3)' }}>
+    <div style={{ background:'#fff', borderRadius:12, maxWidth, width:'100%',
+      maxHeight:'92vh', overflowY:'auto', boxShadow:'0 20px 48px rgba(16,24,40,.2)' }}>
       {children}
     </div>
   </div>
 );
 
 const MHead = ({ titulo, subtitulo, onCerrar, color='#b91c1c' }) => (
-  <div style={{ background:`linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`,
-    padding:'20px 24px', color:'#fff', position:'sticky', top:0, zIndex:2,
-    display:'flex', justifyContent:'space-between', alignItems:'flex-start', borderRadius:'20px 20px 0 0' }}>
+  <div className="ficha-head" style={{ '--kc': color }}>
     <div>
-      <div style={{ fontSize:19, fontWeight:900, marginBottom:2 }}>{titulo}</div>
-      {subtitulo && <div style={{ fontSize:12, opacity:.85, fontWeight:600 }}>{subtitulo}</div>}
+      <h3>{titulo}</h3>
+      {subtitulo && <p>{subtitulo}</p>}
     </div>
-    <button onClick={onCerrar} style={{ background:'rgba(255,255,255,.2)', border:'none',
-      color:'#fff', borderRadius:8, width:32, height:32, fontSize:18, cursor:'pointer', fontWeight:900, flexShrink:0 }}>×</button>
+    <button className="ficha-cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
   </div>
 );
 
@@ -724,23 +721,15 @@ export const TRechazos = ({
             {/* Selector de mes */}
             {mesesDisponibles.length >= 1 && (
               <>
-                <span style={{ fontSize:11, fontWeight:800, color:'#64748b', textTransform:'uppercase' }}>Mes:</span>
-                {/* Botón TODOS */}
-                <button onClick={() => { setMes(''); setDesdeFecha(''); setHastaFecha(''); }}
-                  style={{ padding:'6px 14px', borderRadius:8, border:'2px solid', fontSize:13, fontWeight:700, cursor:'pointer',
-                    background: mes==='' ? '#b91c1c' : '#f1f5f9', color: mes==='' ? '#fff' : '#475569',
-                    borderColor: mes==='' ? '#b91c1c' : '#e2e8f0' }}>TODOS</button>
-                
-                {mesesDisponibles.map(m => {
-                  const [y,mo] = m.split('-');
-                  const lbl = new Date(+y,+mo-1,1).toLocaleString('es-AR',{month:'short',year:'numeric'}).replace('.','');
-                  return (
-                    <button key={m} onClick={() => { setMes(m); setDesdeFecha(''); setHastaFecha(''); }}
-                      style={{ padding:'6px 14px', borderRadius:8, border:'2px solid', fontSize:13, fontWeight:700, cursor:'pointer',
-                        background: mes===m ? '#b91c1c' : '#f1f5f9', color: mes===m ? '#fff' : '#475569',
-                        borderColor: mes===m ? '#b91c1c' : '#e2e8f0' }}>{lbl}</button>
-                  );
-                })}
+                <select className="filter-select" aria-label="Mes" style={{ minWidth:170, width:'auto' }}
+                  value={mes} onChange={(e) => { setMes(e.target.value); setDesdeFecha(''); setHastaFecha(''); }}>
+                  <option value="">Todos los meses</option>
+                  {mesesDisponibles.map(m => {
+                    const [y,mo] = m.split('-');
+                    const lbl = new Date(+y,+mo-1,1).toLocaleString('es-AR',{month:'long',year:'numeric'});
+                    return <option key={m} value={m}>{lbl.charAt(0).toUpperCase() + lbl.slice(1)}</option>;
+                  })}
+                </select>
               </>
             )}
             {/* Botón exportar Excel — solo para admin */}
@@ -751,7 +740,7 @@ export const TRechazos = ({
                 exportarRechazosXLSX(filtrados, `rechazos_${fecha}`);
               }}
               title={`Exportar ${filtrados.length} registros filtrados a CSV`}
-              style={{ padding:'7px 16px', background:'#166534', color:'#fff', border:'none', borderRadius:8, fontSize:13, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+              className="btn-action btn-secondary-action" style={{ display:'flex', alignItems:'center', gap:6 }}>
               📥 Exportar Excel ({fn(filtrados.length)})
             </button>
             )}

@@ -42,12 +42,9 @@ export function MesSelector({ value, onChange, regs = [], aus = [], rechazos = [
     <select
       value={value}
       onChange={e => onChange(e.target.value)}
-      style={{
-        padding: '6px 12px', borderRadius: 8,
-        border: '1.5px solid #e5b84b', fontWeight: 600,
-        fontSize: 14, background: '#fff', cursor: 'pointer',
-        minWidth: 150,
-      }}
+      className="filter-select"
+      aria-label="Mes"
+      style={{ minWidth: 170, width: 'auto', flex: '0 0 auto' }}
     >
       {meses.map(o => (
         <option key={o.value} value={o.value}>{o.label}</option>

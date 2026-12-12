@@ -122,3 +122,25 @@ export function Fuentes({ items }) {
     </div>
   );
 }
+
+// Sección plegable con título, bajada y acciones. Recuerda en este navegador si quedó abierta o cerrada.
+const leerPlegado = (id, def) => { try { const v = localStorage.getItem(`ej-sec:${id}`); return v == null ? def : v === '1'; } catch { return def; } };
+export function Seccion({ id, titulo, sub, acciones, abiertaInicial = true, children }) {
+  const [abierta, setAbierta] = useState(() => leerPlegado(id, abiertaInicial));
+  const alternar = () => setAbierta((a) => { try { localStorage.setItem(`ej-sec:${id}`, a ? '0' : '1'); } catch { /* sin almacenamiento */ } return !a; });
+  return (
+    <section className={`ej-card ej-sec ${abierta ? '' : 'plegada'}`} aria-labelledby={`ej-sec-${id}`}>
+      <header className="ej-sec-head">
+        <button className="ej-sec-tit" onClick={alternar} aria-expanded={abierta} aria-controls={`ej-sec-c-${id}`}>
+          <span className="ej-sec-flecha" aria-hidden="true">›</span>
+          <span>
+            <h3 id={`ej-sec-${id}`}>{titulo}</h3>
+            {sub && abierta && <span className="sub">{sub}</span>}
+          </span>
+        </button>
+        {abierta && acciones && <div className="ej-sec-acc">{acciones}</div>}
+      </header>
+      {abierta && <div id={`ej-sec-c-${id}`} className="ej-sec-cuerpo">{children}</div>}
+    </section>
+  );
+}

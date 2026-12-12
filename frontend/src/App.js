@@ -1,6 +1,7 @@
 // src/App.js — Versión con backend Neon
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from "react";
 import "./styles/custom.css";
+import "./styles/theme.css";
 import { exportarReporteXLSX } from "./utils/exportXLSX";
 import { DC } from "./constants";
 import { PERMISOS_DEFAULTS, normalizarUsuario } from "./config/permissions";
@@ -1400,31 +1401,28 @@ export default function App() {
               key={g.id}
               className={`nav-tab ${grupoActivo && grupoActivo.id === g.id ? "nav-tab-active" : ""}`}
               onClick={() => irAGrupo(g)}>
-              {g.ic} {g.lb}
+              {g.lb}
               {g.id === "inicio" && alertas.length > 0 && <span className="nav-alert-dot" />}
             </button>
           ))}
         </div>
         <div className="nav-right">
           {loggedInUser && (
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{ textAlign: "right", fontSize: 12 }}>
-                <div style={{ fontWeight: 700, color: "#1f2937" }}>
-                  👤 {loggedInUser.nombre}
-                </div>
-                <div
-                  style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>
+            <div className="nav-user">
+              <div className="nav-user-tx">
+                <b>{loggedInUser.nombre}</b>
+                <span>
                   {String(loggedInUser.role || '').toLowerCase() === "admin"
-                    ? "🔑 Admin"
+                    ? "Administrador"
                     : String(loggedInUser.role || '').toLowerCase() === "chofer"
-                      ? "🚗 Chofer"
-                      : "🤝 Ayudante"}
-                </div>
+                      ? "Chofer"
+                      : "Ayudante"}
+                </span>
               </div>
-              <button
-                className="btn-action btn-ghost"
-                style={{ padding: "6px 12px", fontSize: 12, marginRight: 8 }}
-                onClick={handleLogout}>
+              <div className="nav-user-av" aria-hidden="true">
+                {String(loggedInUser.nombre || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+              </div>
+              <button className="nav-salir" onClick={handleLogout} title="Cerrar sesión">
                 Salir
               </button>
             </div>
@@ -1448,7 +1446,7 @@ export default function App() {
               className={`app-sub-btn ${tab === t.id ? "app-sub-on" : ""}`}
               data-tut={`tab-${t.id}`}
               onClick={() => setTab(t.id)}>
-              {t.lb}
+              {t.lb.replace(/^\S+\s+/, "")}
             </button>
           ))}
         </div>

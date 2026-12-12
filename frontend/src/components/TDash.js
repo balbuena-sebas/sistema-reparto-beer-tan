@@ -51,7 +51,7 @@ const WidgetRechazos = ({ rechazos = [], onNavRechazos, bultosTotal = 0 }) => {
     <div className="dash-card">
       <div className="card-header">
         <span className="card-title">❌ Rechazos</span>
-        {onNavRechazos && <button onClick={onNavRechazos} style={{ fontSize:12,padding:'4px 12px',background:'#f1f5f9',border:'2px solid #e2e8f0',borderRadius:7,cursor:'pointer',fontWeight:700,color:'#64748b' }}>Ver análisis →</button>}
+        {onNavRechazos && <button onClick={onNavRechazos} className="btn-action btn-secondary-action" style={{ fontSize:12.5,padding:'5px 12px' }}>Ver análisis →</button>}
       </div>
       <div style={{ textAlign:'center',padding:'24px',color:'#94a3b8',fontSize:13,fontWeight:600 }}>Sin datos de rechazos · Importá el Excel de rechazos</div>
     </div>
@@ -61,22 +61,21 @@ const WidgetRechazos = ({ rechazos = [], onNavRechazos, bultosTotal = 0 }) => {
   const alertaAlta = parseFloat(pctLogDec.replace(',','.')) > 3;
 
   return (
-    <div className="dash-card" style={{ border: alertaAlta ? '2px solid #fca5a5' : undefined }}>
+    <div className="dash-card" style={{ borderTop: alertaAlta ? '3px solid var(--red)' : undefined }}>
       <div className="card-header">
-        <span className="card-title">❌ Rechazos{alertaAlta && <span style={{ marginLeft:8,fontSize:11,padding:'2px 8px',background:'#fee2e2',color:'#b91c1c',borderRadius:6,fontWeight:700 }}>ALERTA LOGÍSTICA</span>}</span>
-        {onNavRechazos && <button onClick={onNavRechazos} style={{ fontSize:12,padding:'4px 12px',background:'#f1f5f9',border:'2px solid #e2e8f0',borderRadius:7,cursor:'pointer',fontWeight:700,color:'#475569' }}>Ver análisis completo →</button>}
+        <span className="card-title">❌ Rechazos{alertaAlta && <span className="bdg br" style={{ marginLeft:8,textTransform:'none',letterSpacing:0 }}>Alerta logística</span>}</span>
+        {onNavRechazos && <button onClick={onNavRechazos} className="btn-action btn-secondary-action" style={{ fontSize:12.5,padding:'5px 12px' }}>Ver análisis completo →</button>}
       </div>
-      <div style={{ display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10,marginBottom:14 }}>
+      <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',gap:10,marginBottom:14 }}>
         {[
           { icon:'❌', label:'Registros',   value:fn(rechazos.length),         color:'#b91c1c', bg:'#fee2e2' },
           { icon:'📦', label:'Bultos',       value:fn(Math.round(totalBultos)), color:'#b87c00', bg:'#fff7e0' },
           { icon:'💰', label:'Importe',      value:fp(totalImporte),            color:'#5b21b6', bg:'#f5f3ff' },
           { icon:'🚛', label:'% Logístico', value:`${pctLogDec}%`,             color:parseFloat(pctLogDec.replace(',','.'))>3?'#b91c1c':'#166534', bg:parseFloat(pctLogDec.replace(',','.'))>3?'#fee2e2':'#dcfce7' },
         ].map(k=>(
-          <div key={k.label} style={{ background:k.bg,borderRadius:10,padding:'10px 12px',textAlign:'center' }}>
-            <div style={{ fontSize:18 }}>{k.icon}</div>
-            <div style={{ fontSize:16,fontWeight:900,fontFamily:'monospace',color:k.color }}>{k.value}</div>
-            <div style={{ fontSize:10,color:'#64748b',fontWeight:700,textTransform:'uppercase',marginTop:2 }}>{k.label}</div>
+          <div key={k.label} className="kpi-tile compacta" style={{ '--kc': k.color, boxShadow:'none' }}>
+            <div className="kpi-tile-top"><span className="kpi-tile-ic">{k.icon}</span><span>{k.label}</span></div>
+            <div className="kpi-tile-val">{k.value}</div>
           </div>
         ))}
       </div>
@@ -85,39 +84,39 @@ const WidgetRechazos = ({ rechazos = [], onNavRechazos, bultosTotal = 0 }) => {
           <span style={{ color:'#b91c1c' }}>🚛 Logística {pctLogDec}%</span>
           <span style={{ color:'#b87c00' }}>🧾 Facturación {pctFactDec}%</span>
         </div>
-        <div style={{ height:14,borderRadius:7,overflow:'hidden',display:'flex',border:'1px solid #e2e8f0' }}>
+        <div style={{ height:8,borderRadius:4,overflow:'hidden',display:'flex',background:'#eef0f3' }}>
           {pctLog>0  && <div style={{ width:`${pctLog}%`, background:'#b91c1c' }}/>}
           {pctFact>0 && <div style={{ width:`${pctFact}%`,background:'#b87c00' }}/>}
-          {(100-pctLog-pctFact)>0 && <div style={{ flex:1,background:'#94a3b8' }}/>}
+          {(100-pctLog-pctFact)>0 && <div style={{ flex:1,background:'#d0d5dd' }}/>}
         </div>
       </div>
       <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:14 }}>
         <div>
-          <div style={{ fontSize:11,fontWeight:800,color:'#94a3b8',textTransform:'uppercase',marginBottom:8 }}>🏪 Top clientes</div>
+          <div className="card-title" style={{ fontSize:11,marginBottom:8 }}>🏪 Top clientes</div>
           {topClientes.map(([nombre,bultos],i)=>(
             <div key={i} style={{ marginBottom:8 }}>
               <div style={{ display:'flex',justifyContent:'space-between',fontSize:12 }}>
                 <span style={{ fontWeight:700,color:'#334155',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',marginRight:4 }}>{nombre}</span>
-                <span style={{ fontWeight:900,fontFamily:'monospace',color:'#b91c1c' }}>{fn(Math.round(bultos))}</span>
+                <span style={{ fontWeight:600,color:'var(--text)' }}>{fn(Math.round(bultos))}</span>
               </div>
               <div style={{ height:5,background:'#f1f5f9',borderRadius:3,marginTop:3 }}>
-                <div style={{ height:'100%',width:`${Math.round((bultos/maxCli)*100)}%`,background:'#b91c1c',borderRadius:3 }}/>
+                <div style={{ height:'100%',width:`${Math.round((bultos/maxCli)*100)}%`,background:'#c2410c',opacity:.75,borderRadius:3 }}/>
               </div>
             </div>
           ))}
           {topClientes.length===0&&<div style={{ fontSize:12,color:'#94a3b8' }}>Sin datos</div>}
         </div>
         <div>
-          <div style={{ fontSize:11,fontWeight:800,color:'#94a3b8',textTransform:'uppercase',marginBottom:8 }}>🚛 Rechazos logísticos por chofer</div>
+          <div className="card-title" style={{ fontSize:11,marginBottom:8 }}>🚛 Rechazos logísticos por chofer</div>
           {topChofLog.length===0&&<div style={{ fontSize:12,color:'#166534',fontWeight:600 }}>✅ Sin rechazos logísticos</div>}
           {topChofLog.map(([nombre,bultos],i)=>(
             <div key={i} style={{ marginBottom:8 }}>
               <div style={{ display:'flex',justifyContent:'space-between',fontSize:12 }}>
                 <span style={{ fontWeight:700,color:'#334155',flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',marginRight:4 }}>{nombre}</span>
-                <span style={{ fontWeight:900,fontFamily:'monospace',color:'#b91c1c' }}>{fn(Math.round(bultos))}</span>
+                <span style={{ fontWeight:600,color:'var(--text)' }}>{fn(Math.round(bultos))}</span>
               </div>
               <div style={{ height:5,background:'#f1f5f9',borderRadius:3,marginTop:3 }}>
-                <div style={{ height:'100%',width:`${Math.round((bultos/(topChofLog[0]?.[1]||1))*100)}%`,background:'#b91c1c',borderRadius:3 }}/>
+                <div style={{ height:'100%',width:`${Math.round((bultos/(topChofLog[0]?.[1]||1))*100)}%`,background:'#c2410c',opacity:.75,borderRadius:3 }}/>
               </div>
             </div>
           ))}
@@ -261,59 +260,49 @@ const WidgetFoxtrot = ({ kpis = [], onNavFoxtrot }) => {
 };
 
 const WidgetChecklist = ({ checklists = [], cfg = {} }) => {
+  const [abierto, setAbierto] = React.useState(true);
   const hoyStr = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-  const todosLosChoferes = [...new Set([
-    ...(cfg.choferes || []),
-  ])].sort();
-
+  const todosLosChoferes = [...new Set([...(cfg.choferes || [])])].sort();
   const safeChecklists = Array.isArray(checklists) ? checklists : [];
   const completados = safeChecklists.filter(c => c.estado === 'completado').map(c => c.chofer);
   const sinRuta = safeChecklists.filter(c => c.estado === 'sin_ruta').map(c => c.chofer);
   const faltantes = todosLosChoferes.filter(c => !completados.includes(c) && !sinRuta.includes(c));
+  const total = todosLosChoferes.length || 1;
+  const hechos = completados.length + sinRuta.length;
 
   return (
     <div className="dash-card">
-      <div className="card-header">
-        <span className="card-title">📋 Control de Checklist Diario ({hoyStr})</span>
-        <span className="card-badge">{completados.length + sinRuta.length} / {todosLosChoferes.length}</span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#166534', textTransform: 'uppercase', marginBottom: 10 }}>✅ Reportados</div>
-          {(completados.length === 0 && sinRuta.length === 0) ? (
-            <div style={{ fontSize: 12, color: '#94a3b8' }}>Nadie reportó aún</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {completados.map(c => (
-                <div key={c} style={{ fontSize: 13, fontWeight: 700, color: '#166534', background: '#dcfce7', padding: '6px 12px', borderRadius: 8, display: 'flex', justifyContent: 'space-between' }}>
-                  <span>✓ {c}</span>
-                  <span style={{ fontSize: 10, opacity: 0.8 }}>CHECKLIST OK</span>
-                </div>
-              ))}
-              {sinRuta.map(c => (
-                <div key={c} style={{ fontSize: 13, fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '6px 12px', borderRadius: 8, display: 'flex', justifyContent: 'space-between', border: '1px dashed #cbd5e1' }}>
-                  <span>⚪ {c}</span>
-                  <span style={{ fontSize: 10, opacity: 0.8 }}>SIN RUTA</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#b91c1c', textTransform: 'uppercase', marginBottom: 10 }}>⏳ Faltantes</div>
-          {faltantes.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#166534', fontWeight: 700 }}>¡Todos al día! 👏</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {faltantes.map(c => (
-                <div key={c} style={{ fontSize: 13, fontWeight: 700, color: '#b91c1c', background: '#fee2e2', padding: '6px 12px', borderRadius: 8 }}>
-                  ⚠ {c}
-                </div>
-              ))}
-            </div>
-          )}
+      <div className="card-header" style={{ marginBottom: abierto ? 14 : 0 }}>
+        <span className="card-title">Checklist diario · {hoyStr}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="card-badge">{hechos} / {todosLosChoferes.length}</span>
+          <button className="btn-plegar" onClick={() => setAbierto(a => !a)} aria-expanded={abierto}>{abierto ? 'Ocultar' : 'Mostrar'}</button>
         </div>
       </div>
+      <div style={{ height: 6, borderRadius: 3, background: '#eef0f3', overflow: 'hidden', marginBottom: abierto ? 16 : 0 }}>
+        <div style={{ height: '100%', width: `${Math.round((hechos / total) * 100)}%`, background: 'var(--green)' }} />
+      </div>
+      {abierto && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 20 }}>
+          <div>
+            <div className="card-title" style={{ fontSize: 11, marginBottom: 8 }}>Reportados ({hechos})</div>
+            {hechos === 0 ? <div style={{ fontSize: 13, color: 'var(--muted)' }}>Nadie reportó aún</div> : (
+              <div className="chips-lista">
+                {completados.map(c => <span key={c} className="chip-est ok" title="Checklist completado">{c}</span>)}
+                {sinRuta.map(c => <span key={c} className="chip-est nd" title="Sin ruta asignada">{c} · sin ruta</span>)}
+              </div>
+            )}
+          </div>
+          <div>
+            <div className="card-title" style={{ fontSize: 11, marginBottom: 8 }}>Faltan ({faltantes.length})</div>
+            {faltantes.length === 0 ? <div style={{ fontSize: 13, color: 'var(--green)', fontWeight: 500 }}>Todos al día</div> : (
+              <div className="chips-lista">
+                {faltantes.map(c => <span key={c} className="chip-est mal">{c}</span>)}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -700,7 +689,7 @@ export const TDash = ({ K, rM, aM, cfg, mes, setMes, alertas, onR, onA, onEdit, 
         </div>
         <div className="dash-header-right">
           <select value={mes} onChange={e=>setMes(e.target.value)}
-            style={{ padding:'6px 12px',borderRadius:8,border:'1.5px solid #e5b84b',fontWeight:600,fontSize:14,background:'#fff',cursor:'pointer' }}>
+            className="filter-select" aria-label="Mes" style={{ minWidth:170, width:'auto' }}>
             {mesesDisponibles.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
           {(!loggedInUser || loggedInUser.role === 'admin') && (
@@ -722,32 +711,29 @@ export const TDash = ({ K, rM, aM, cfg, mes, setMes, alertas, onR, onA, onEdit, 
 
       <div className="stats-grid">
         {statCards.map((c,i)=>(
-          <div key={i} className="stat-card" style={{ background:c.bg,borderColor:c.color+'55',cursor:onNav?'pointer':'default',transition:'transform .12s, box-shadow .12s' }}
+          <div key={i} className={`stat-card ${onNav ? 'stat-link' : ''}`} style={{ '--kc': c.color }}
             onClick={()=>onNav&&onNav(c.nav)}
-            onMouseEnter={e=>{if(onNav){e.currentTarget.style.transform='translateY(-3px)';e.currentTarget.style.boxShadow='0 8px 24px rgba(0,0,0,0.13)';}}}
-            onMouseLeave={e=>{e.currentTarget.style.transform='';e.currentTarget.style.boxShadow='';}}
-            title={onNav?`Ver ${c.label} →`:''}>
+            role={onNav ? 'button' : undefined} tabIndex={onNav ? 0 : undefined}
+            onKeyDown={(e)=>{ if(onNav && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); onNav(c.nav); } }}
+            title={onNav?`Ver ${c.label}`:''}>
             <div className="stat-icon">{c.icon}</div>
             <div>
-              <div className="stat-value" style={{ color:c.color }}>{c.value}</div>
-              <div className="stat-label" style={{ color:c.color }}>{c.label}</div>
+              <div className="stat-value">{c.value}</div>
+              <div className="stat-label">{c.label}</div>
               <div className="stat-sub">{c.sub}</div>
             </div>
-            {onNav&&<div style={{ position:'absolute',top:10,right:12,fontSize:16,opacity:0.35 }}>→</div>}
+            {onNav&&<div className="stat-ir" aria-hidden="true">→</div>}
           </div>
         ))}
       </div>
 
       {kpiExtra.length>0&&(
-        <div className="kpi-extra" style={{ display:'grid',gridTemplateColumns:`repeat(${kpiExtra.length},1fr)`,gap:12,marginBottom:16 }}>
+        <div className="kpi-extra" style={{ display:'grid',gridTemplateColumns:`repeat(auto-fit, minmax(min(100%, 220px), 1fr))`,gap:14 }}>
           {kpiExtra.map((k,i)=>(
-            <div key={i} className="kpi-extra-i" style={{ background:k.bg,border:`2px solid ${k.border}`,borderRadius:14,padding:'14px 16px',textAlign:'center' }}>
-              <div className="kpi-extra-ic" style={{ fontSize:24,marginBottom:4 }}>{k.icon}</div>
-              <div className="kpi-extra-tx">
-                <div style={{ fontSize:22,fontWeight:900,fontFamily:'monospace',color:k.color }}>{k.value}</div>
-                <div style={{ fontSize:12,fontWeight:700,color:k.color,marginTop:2 }}>{k.sub}</div>
-                <div style={{ fontSize:11,color:'#64748b',fontWeight:700,textTransform:'uppercase',marginTop:3 }}>{k.label}</div>
-              </div>
+            <div key={i} className="kpi-tile" style={{ '--kc': k.color }}>
+              <div className="kpi-tile-top"><span className="kpi-tile-ic">{k.icon}</span><span>{k.label}</span></div>
+              <div className="kpi-tile-val">{k.value}</div>
+              <div className="kpi-tile-sub">{k.sub}</div>
             </div>
           ))}
         </div>

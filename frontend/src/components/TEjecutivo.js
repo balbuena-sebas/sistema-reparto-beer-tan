@@ -4,7 +4,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 import { apiFetch } from '../api/client';
 import { fp as fpBase, isT } from '../utils/helpers';
 import { PARAMS_DEFAULT as P } from '../simulacion/engine';
-import { Tile, Contar, Variacion, Barra, Semaforo, Evolucion, Spark, Fuentes } from './ejec/ui';
+import { Tile, Contar, Variacion, Barra, Semaforo, Evolucion, Spark, Fuentes, Seccion } from './ejec/ui';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -70,7 +70,7 @@ export function TEjecutivo({ loggedInUser }) {
   const [met, setMet] = useState('bulCam');
   const [orden, setOrden] = useState({ k: 'bul', d: -1 });
   const [abierta, setAbierta] = useState(null);
-  const [verMapa, setVerMapa] = useState(false);
+  const [buscar, setBuscar] = useState('');
   const esAdmin = String((loggedInUser && loggedInUser.role) || '').toLowerCase() === 'admin';
 
   const cargar = useCallback(async (forzar = false) => {
@@ -121,8 +121,9 @@ export function TEjecutivo({ loggedInUser }) {
   }, [porMes, mes, zona, rango]);
   const ordenadas = useMemo(() => {
     const val = (l) => ({ nombre: l.nombre.toLowerCase(), rep: l.fila.rep, bul: l.fila.bul, bulCam: l.i?.bulCam, bolCam: l.i?.bolCam, ocup: l.i?.ocup, cosBul: l.i?.cosBul, jornada: l.i?.jornada }[orden.k]);
-    return [...localidades].sort((x, y) => { const p = val(x), q = val(y); if (p == null) return 1; if (q == null) return -1; return (p > q ? 1 : p < q ? -1 : 0) * orden.d; });
-  }, [localidades, orden]);
+    const q = buscar.trim().toLowerCase();
+    return localidades.filter((l) => !q || l.nombre.toLowerCase().includes(q)).sort((x, y) => { const p = val(x), q = val(y); if (p == null) return 1; if (q == null) return -1; return (p > q ? 1 : p < q ? -1 : 0) * orden.d; });
+  }, [localidades, orden, buscar]);
 
   // Lo que conviene mirar
   const oportunidades = useMemo(() => {
@@ -142,6 +143,17 @@ export function TEjecutivo({ loggedInUser }) {
   const m = METRICAS.find((x) => x.id === met) || METRICAS[0];
   const puntos = rango.map((r) => { const x = ind(filaDe(r)); const v = x ? m.v(x) : null; return { etiqueta: MESES[+r.slice(5) - 1], valor: v != null && Number.isFinite(v) ? v : null, mes: r }; });
 
+  // Exporta la tabla de localidades tal como se ve (filtro y orden) a un CSV que abre Excel
+  const exportarCSV = () => {
+    const num = (n, d = 0) => (ok(n) ? Number(n).toFixed(d).replace('.', ',') : '');
+    const filas = [['Localidad', 'Camiones', 'Bultos', 'Bultos por camión', 'Destinos por camión', 'Ocupación %', 'Costo por bulto', 'Jornada (h)', 'Costo total', 'Días']];
+    ordenadas.forEach((l) => filas.push([l.nombre, l.fila.rep, num(l.fila.bul), num(l.i?.bulCam), num(l.i?.bolCam, 1), num(l.i?.ocup), num(l.i?.cosBul, 2), num(l.i?.jornada, 1), num(l.fila.cos), l.fila.dias]));
+    const csv = '\ufeff' + filas.map((f) => f.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `localidades-${mes}${zona !== 'todas' ? '-' + zona : ''}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const clic = (k) => setOrden((o) => (o.k === k ? { k, d: -o.d } : { k, d: k === 'nombre' ? 1 : -1 }));
   const Th = ({ k, children }) => <th onClick={() => clic(k)} aria-sort={orden.k === k ? (orden.d > 0 ? 'ascending' : 'descending') : 'none'}>{children}{orden.k === k ? (orden.d > 0 ? ' ▲' : ' ▼') : ''}</th>;
 
@@ -158,7 +170,7 @@ export function TEjecutivo({ loggedInUser }) {
     <div className="ej">
       <div className="ej-head">
         <div>
-          <h2>📊 Ejecutivo</h2>
+          <h2>Resumen ejecutivo</h2>
           <p>{enCurso ? `Acumulado de ${mesLargo(mes)}${a && a.dias ? ` · ${a.dias} días con reparto` : ''}` : `Mes completo · ${mesLargo(mes)}`}</p>
         </div>
         <div className="ej-ctrl">
@@ -168,11 +180,11 @@ export function TEjecutivo({ loggedInUser }) {
           <div className="ej-seg" role="group" aria-label="Zona">
             {[['todas', 'Todas'], ['tandil', 'Tandil'], ['flores', 'Las Flores']].map(([k, lb]) => <button key={k} className={zona === k ? 'on' : ''} onClick={() => { setZona(k); setAbierta(null); }}>{lb}</button>)}
           </div>
-          {esAdmin && <button className="ej-seg" style={{ border: 0, cursor: 'pointer', padding: '9px 12px', fontWeight: 600, fontSize: 13 }} onClick={() => cargar(true)} disabled={cargando} title="Vuelve a calcular todos los meses mostrados">↻ Recalcular</button>}
+          {esAdmin && <button className="ej-btn" onClick={() => cargar(true)} disabled={cargando} title="Vuelve a calcular todos los meses mostrados">{cargando ? 'Calculando…' : '↻ Recalcular'}</button>}
         </div>
       </div>
 
-      {error && <div className="ej-card" role="alert"><b>No se pudo cargar el resumen.</b> <span style={{ color: '#6b7280' }}>{error}</span> <button className="ej-chip" onClick={() => cargar(false)}>Reintentar</button></div>}
+      {error && <div className="ej-card" role="alert"><b>No se pudo cargar el resumen.</b> <span style={{ color: '#6b7280' }}>{error}</span> <button className="ej-btn" onClick={() => cargar(false)}>Reintentar</button></div>}
       {!filas && !error && <div className="ej-cargando">Calculando el resumen…</div>}
 
       {filas && !a && !error && <div className="ej-card ej-vacio">No hay datos de {mesLargo(mes)}{zona !== 'todas' ? ' para esta zona' : ''}. Elegí otro mes.</div>}
@@ -205,36 +217,27 @@ export function TEjecutivo({ loggedInUser }) {
             </Tile>
           </div>
 
-          <div className="ej-card">
-            <h3>🗺️ Mapa de entregas</h3>
-            <p className="sub">Clientes entregados en {mesLargo(mes)} según el romaneo del ruteador.</p>
-            {verMapa ? <Suspense fallback={<div className="ej-cargando">Cargando mapa…</div>}><MapaEntregas mes={mes} zona={zona} /></Suspense>
-              : <button className="ej-chip on" style={{ cursor: 'pointer', padding: '9px 16px', fontSize: 14 }} onClick={() => setVerMapa(true)}>Ver mapa</button>}
-          </div>
-
-          <div className="ej-card">
-            <h3>Evolución mes a mes</h3>
-            <p className="sub">Tocá un mes para verlo arriba. Los meses sin datos quedan vacíos.</p>
-            <div className="ej-chips" role="tablist">{METRICAS.map((x) => <button key={x.id} className={met === x.id ? 'on' : ''} onClick={() => setMet(x.id)}>{x.lb}</button>)}</div>
-            <Evolucion puntos={puntos} fmt={m.fmt} sel={rango.indexOf(mes)} onSel={(idx) => { const r = rango[idx]; if (porMes[r]) { setMes(r); setAbierta(null); } }} linea={m.ref} />
-            <div className="ej-seg" style={{ marginTop: 8 }} role="group" aria-label="Cantidad de meses">
-              {[6, 12, 24].map((x) => <button key={x} className={n === x ? 'on' : ''} onClick={() => setN(x)}>{x} meses</button>)}
-            </div>
-          </div>
-
-          <div className="ej-card">
-            <h3>Qué conviene mirar</h3>
-            <p className="sub">Detectado automáticamente en {mesLargo(mes)}{zona !== 'todas' ? ` · ${zona === 'tandil' ? 'Tandil' : 'Las Flores'}` : ''}.</p>
+          <Seccion id="alertas" titulo="Qué conviene mirar" sub={<>Detectado automáticamente en {mesLargo(mes)}{zona !== 'todas' ? ` · ${zona === 'tandil' ? 'Tandil' : 'Las Flores'}` : ''}.</>}>
             <div className="ej-ops">
               {oportunidades.length ? oportunidades.map((o, k) => <div key={k} className={`ej-op ${o.t}`} style={{ '--i': k }}><span className="ic">{o.ic}</span><span>{o.x}</span></div>)
                 : <div className="ej-op ok"><span className="ic">✅</span><span>Sin alertas: ocupación y costos dentro de lo normal en este período.</span></div>}
             </div>
-          </div>
+          </Seccion>
 
-          <div className="ej-card">
-            <h3>Localidades</h3>
-            <p className="sub">Tocá una para ver su detalle. Ordená con los títulos.</p>
-            {localidades.length ? (
+          <Seccion id="evolucion" titulo="Evolución mes a mes" sub="Tocá un mes para verlo arriba. Los meses sin datos quedan vacíos."
+            acciones={<div className="ej-seg" role="group" aria-label="Cantidad de meses">{[6, 12, 24].map((x) => <button key={x} className={n === x ? 'on' : ''} onClick={() => setN(x)}>{x} meses</button>)}</div>}>
+            <div className="ej-chips" role="tablist">{METRICAS.map((x) => <button key={x.id} role="tab" aria-selected={met === x.id} className={met === x.id ? 'on' : ''} onClick={() => setMet(x.id)}>{x.lb}</button>)}</div>
+            <Evolucion puntos={puntos} fmt={m.fmt} sel={rango.indexOf(mes)} onSel={(idx) => { const r = rango[idx]; if (porMes[r]) { setMes(r); setAbierta(null); } }} linea={m.ref} />
+          </Seccion>
+
+          <Seccion id="localidades" titulo={`Localidades${localidades.length ? ` (${localidades.length})` : ''}`} sub="Tocá una para ver su detalle. Ordená con los títulos de las columnas."
+            acciones={localidades.length > 0 && (
+              <>
+                <input className="ej-buscar" type="search" placeholder="Buscar localidad…" value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar localidad" />
+                <button className="ej-btn" onClick={exportarCSV} title="Descarga la tabla en un archivo que abre Excel">↓ Exportar CSV</button>
+              </>
+            )}>
+            {localidades.length ? (ordenadas.length ? (
               <div className="ej-scroll">
                 <table className="ej-tabla">
                   <thead><tr><Th k="nombre">Localidad</Th><Th k="rep">Camiones</Th><Th k="bul">Bultos</Th><Th k="bulCam">Bult./cam.</Th><Th k="bolCam">Dest./cam.</Th><Th k="ocup">Ocup.</Th><Th k="cosBul">$/bulto</Th><Th k="jornada">Jornada</Th><th style={{ cursor: 'default' }}>Tendencia</th></tr></thead>
@@ -273,8 +276,12 @@ export function TEjecutivo({ loggedInUser }) {
                   </tbody>
                 </table>
               </div>
-            ) : <div className="ej-vacio">Sin localidades para este período.</div>}
-          </div>
+            ) : <div className="ej-vacio">Ninguna localidad coincide con «{buscar}».</div>) : <div className="ej-vacio">Sin localidades para este período.</div>}
+          </Seccion>
+
+          <Seccion id="mapa" titulo="Mapa de entregas" abiertaInicial={false} sub={<>Clientes entregados en {mesLargo(mes)} según el romaneo del ruteador.</>}>
+            <Suspense fallback={<div className="ej-cargando">Cargando mapa…</div>}><MapaEntregas mes={mes} zona={zona} /></Suspense>
+          </Seccion>
         </>
       )}
     </div>

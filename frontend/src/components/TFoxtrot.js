@@ -117,15 +117,11 @@ const DropZone = ({ label, accept, icon, desc, onFile, loading, color, fileName 
 };
 
 // ── KPI Card compacto ─────────────────────────────────────────────────────────
-const KpiMini = ({ icon, label, value, sub, color, bg, border }) => (
-  <div style={{
-    background: bg || 'var(--bg3)', border: `2px solid ${border || color + '44'}`,
-    borderRadius: 12, padding: '12px 14px', textAlign: 'center',
-  }}>
-    <div style={{ fontSize: 20, marginBottom: 3 }}>{icon}</div>
-    <div style={{ fontSize: 18, fontWeight: 900, fontFamily: 'var(--font-mono)', color }}>{value}</div>
-    {sub && <div style={{ fontSize: 11, color, fontWeight: 700, marginTop: 2, opacity: 0.85 }}>{sub}</div>}
-    <div style={{ fontSize: 10, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginTop: 3 }}>{label}</div>
+const KpiMini = ({ icon, label, value, sub, color }) => (
+  <div className="kpi-tile compacta" style={{ '--kc': color || '#6b7280' }}>
+    <div className="kpi-tile-top"><span className="kpi-tile-ic">{icon}</span><span>{label}</span></div>
+    <div className="kpi-tile-val">{value}</div>
+    {sub && <div className="kpi-tile-sub">{sub}</div>}
   </div>
 );
 
@@ -904,8 +900,7 @@ export const TFoxtrot = ({ cfg = {}, mes: mesProp, setMes: setMesProp, kpisExter
           <select
             value={mes}
             onChange={e => handleCambioMes(e.target.value)}
-            style={{ padding: '6px 12px', borderRadius: 8, border: '1.5px solid #e5b84b',
-              fontWeight: 600, fontSize: 14, background: '#fff', cursor: 'pointer' }}
+            className="filter-select" aria-label="Mes" style={{ minWidth: 170, width: 'auto' }}
           >
             {mesesDisponibles.length > 0
               ? mesesDisponibles.map(o => <option key={o.value} value={o.value}>{o.label}</option>)
@@ -916,8 +911,7 @@ export const TFoxtrot = ({ cfg = {}, mes: mesProp, setMes: setMesProp, kpisExter
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 8, background: 'var(--bg2)', padding: '10px 14px',
-        borderRadius: 'var(--radius-lg)', border: '2px solid var(--border)', flexWrap: 'wrap' }}>
+      <div className="seg-tabs" role="tablist">
         {[
           { id: 'importar',  label: '📥 Importar' },
           { id: 'choferes',  label: `🚛 Por chofer${kpis.length ? ` (${kpis.length})` : ''}` },
@@ -931,12 +925,8 @@ export const TFoxtrot = ({ cfg = {}, mes: mesProp, setMes: setMesProp, kpisExter
           return ['choferes', 'ranking'].includes(t.id);
         })
         .map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            style={{ padding: '8px 18px', borderRadius: 10, border: 'none', cursor: 'pointer',
-              fontFamily: 'var(--font-head)', fontSize: 14, fontWeight: 700,
-              background: tab === t.id ? '#0369a1' : 'var(--bg3)',
-              color: tab === t.id ? '#fff' : 'var(--text2)' }}>
-            {t.label}
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={`seg-tab ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
+            {t.label.replace(/^\S+\s+/, '')}
           </button>
         ))}
       </div>
@@ -945,14 +935,11 @@ export const TFoxtrot = ({ cfg = {}, mes: mesProp, setMes: setMesProp, kpisExter
       {tab === 'importar' && (
         <>
           {/* Instrucciones */}
-          <div style={{ background: '#e8f3ff', border: '2px solid #60a5fa', borderRadius: 14,
-            padding: '14px 18px', display: 'flex', gap: 14 }}>
-            <span style={{ fontSize: 24, flexShrink: 0 }}>📋</span>
+          <div className="aviso-info">
+            <span className="aviso-info-ic">ℹ️</span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: '#1e40af', marginBottom: 4 }}>
-                Cómo importar datos de Foxtrot
-              </div>
-              <div style={{ fontSize: 13, color: '#1e3a8a', fontWeight: 600, lineHeight: 1.7 }}>
+              <div className="aviso-info-tit">Cómo importar datos de Foxtrot</div>
+              <div className="aviso-info-tx">
                 Exportá desde Foxtrot los reportes <strong>Route Analytics</strong> y <strong>Attempt Analytics</strong> en formato CSV.
                 Podés subir solo el Route Analytics — el Attempt Analytics es opcional pero suma detalle por visita.
                 Los choferes se resuelven automáticamente usando el <strong>Mapeo Driver ID</strong> que configuraste en Config.
