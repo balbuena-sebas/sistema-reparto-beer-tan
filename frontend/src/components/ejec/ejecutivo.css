@@ -170,3 +170,44 @@
   .ej-tend { margin: 2px -12px -10px; height: 26px; }
   .ej-grid-chica { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ── Tanda 2: oportunidades, tabla de localidades y filtros fijos ────────── */
+.ej-ahorro-tot { font-size: 13px; color: var(--ej-sut); background: #fbf3e2; border: 1px solid #ecd39a; border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+.ej-ahorro-tot b { color: #7a4f00; font-size: 14px; }
+.ej-optabla th { cursor: default; }
+.ej-optabla tbody tr { animation: ejEntra .35s both; animation-delay: calc(var(--i, 0) * 50ms); }
+.ej-optabla td { vertical-align: middle; }
+.ej-tipo { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid; }
+.ej-tipo.aviso { color: #8a5a00; background: #fdf4e1; border-color: #ecd39a; }
+.ej-tipo.mal { color: #9a2a1d; background: #fdf0ee; border-color: #f2c4bd; }
+.ej-dato small { display: block; color: var(--ej-mal); font-size: 11.5px; font-weight: 600; }
+.ej-dato-barra { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.ej-dato-barra .ej-barra { width: 80px; margin: 0; }
+.ej-dato-barra span { min-width: 34px; font-weight: 600; }
+.ej-flecha { color: var(--ej-sut); }
+.ej-ahorro { font-weight: 700; color: #1f6b43; }
+
+.ej-zona { display: inline-block; margin-left: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--ej-sut); background: #f4efe6; border-radius: 4px; padding: 1px 6px; vertical-align: 1px; }
+.ej-part { position: relative; }
+.ej-part i { position: absolute; right: 10px; bottom: 5px; height: 3px; max-width: calc(100% - 20px); border-radius: 2px; background: color-mix(in srgb, var(--ej-acento) 55%, transparent); }
+.ej-niv { display: inline-block; min-width: 46px; text-align: center; margin-left: 6px; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; }
+.ej-niv.ok { color: #1f6b43; background: #e9f5ee; } .ej-niv.aviso { color: #8a5a00; background: #fdf4e1; } .ej-niv.mal { color: #9a2a1d; background: #fdf0ee; }
+.ej-dif { margin-left: 6px; font-size: 11px; font-weight: 600; }
+.ej-dif.mal { color: var(--ej-mal); } .ej-dif.ok { color: var(--ej-ok); }
+.ej-tabla tfoot td { font-weight: 700; border-top: 2px solid var(--ej-borde); border-bottom: 0; background: #faf7f2; text-align: right; padding: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ej-tabla tfoot td:first-child { text-align: left; position: sticky; left: 0; background: #faf7f2; }
+.ej-tabla th { background: #faf7f2; }
+.ej-tabla tbody tr:hover td { background: #fbf6ec; }
+.ej-tabla tr.abierta td { background: #fbf3e2; }
+
+.ej-head { position: sticky; z-index: 30; margin: 0 -28px; padding: 0 28px; transition: background .2s, box-shadow .2s, padding .2s; }
+.ej-head.fija { background: rgba(245, 241, 234, .94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding-top: 8px; padding-bottom: 8px; box-shadow: 0 1px 0 #e6dfd3, 0 6px 14px rgba(60,40,15,.06); align-items: center; }
+.ej-head.fija h2 { font-size: 16px; }
+.ej-head.fija h2::after, .ej-head.fija p { display: none; }
+
+@media (max-width: 680px) {
+  .ej-head { margin: 0 -12px; padding: 0 12px; }
+  .ej-head.fija > div:first-child { display: none; }
+  .ej-dato-barra .ej-barra { width: 50px; }
+}
+.ej-tabla thead th:first-child { background: #faf7f2; }

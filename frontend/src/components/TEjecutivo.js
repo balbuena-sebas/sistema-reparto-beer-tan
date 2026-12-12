@@ -4,7 +4,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { apiFetch } from '../api/client';
 import { fp as fpBase, isT } from '../utils/helpers';
 import { PARAMS_DEFAULT as P } from '../simulacion/engine';
-import { Tile, Contar, Variacion, Barra, Semaforo, Evolucion, Spark, Seccion } from './ejec/ui';
+import { Tile, Contar, Variacion, Barra, Evolucion, Spark, Seccion } from './ejec/ui';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -29,6 +29,9 @@ const fpC = (n) => {
 };
 // "TANDIL (TANDIL)" → "Tandil"; "JUAN N FERNANDEZ (TANDIL)" → "Juan N Fernandez"
 const lindo = (k) => String(k).replace(/\s*\([^)]*\)\s*$/, '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
+const zonaDe = (k) => { const z = /\(([^)]*)\)\s*$/.exec(String(k)); const zz = z ? lindo(z[1]) : ''; return zz && zz !== lindo(k) ? zz : ''; }; // no repite «Tandil (Tandil)»
+const OCUP_META = 75; // ocupación razonable para estimar cuántos camiones harían falta
+const NIVEL_OCUP = { ok: 'Buena', aviso: 'Media', mal: 'Baja', nd: '' };
 const listaY = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
 // "sube 3,1% contra Mayo" / "igual que Mayo"
 const cambio = (act, prev, mesNombre) => {
@@ -91,6 +94,16 @@ export function TEjecutivo({ loggedInUser, onIr }) {
   const [orden, setOrden] = useState({ k: 'bul', d: -1 });
   const [abierta, setAbierta] = useState(null);
   const [buscar, setBuscar] = useState('');
+  // Barra de filtros fija: se achica al bajar y queda debajo del encabezado de la app
+  const [fija, setFija] = useState(false);
+  const [topHead, setTopHead] = useState(0);
+  useEffect(() => {
+    const medir = () => { const h = document.querySelector('.app-head'); setTopHead(h ? h.offsetHeight : 0); };
+    const onScroll = () => setFija((f) => (f ? window.scrollY > 90 : window.scrollY > 150)); // con margen para que no titile
+    medir(); onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', medir);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', medir); };
+  }, []);
   const esAdmin = String((loggedInUser && loggedInUser.role) || '').toLowerCase() === 'admin';
 
   const cargar = useCallback(async (forzar = false) => {
@@ -123,7 +136,7 @@ export function TEjecutivo({ loggedInUser, onIr }) {
     const cerradoConDatos = mesesConDatos.find((m) => m < actual);
     if (cerradoConDatos) setMes(cerradoConDatos);
   }, [filas, mesesConDatos, actual]);
-  const elegirMes = (m) => { elegido.current = true; setMes(m); setAbierta(null); };
+  const elegirMes = (m) => { if (!m) return; elegido.current = true; setMes(m); setAbierta(null); };
 
   // Fila del período (total o suma de la zona elegida)
   const filaDe = useCallback((m) => {
@@ -153,25 +166,46 @@ export function TEjecutivo({ loggedInUser, onIr }) {
     const q = buscar.trim().toLowerCase();
     return localidades.filter((l) => !q || l.nombre.toLowerCase().includes(q)).sort((x, y) => { const p = val(x), q = val(y); if (p == null) return 1; if (q == null) return -1; return (p > q ? 1 : p < q ? -1 : 0) * orden.d; });
   }, [localidades, orden, buscar]);
+  const hayJornada = localidades.some((l) => ok(l.i?.jornada));
 
-  // Lo que conviene mirar
+  // Oportunidades por localidad, con un ahorro estimado para ordenarlas por plata
+  //  · Baja carga: si cada camión saliera al OCUP_META% de su capacidad, sobrarían camiones; ahorro = camiones que sobran × costo por camión.
+  //  · Costo alto: ahorro = (costo por bulto − promedio) × bultos.
+  //  · Al límite: no hay ahorro, es un riesgo (conviene prever otro camión).
   const oportunidades = useMemo(() => {
     if (!i) return [];
     const out = [];
     localidades.forEach((l) => {
-      if (!l.i) return;
-      if (l.fila.rep >= 3 && l.i.ocup < 50) out.push({ t: 'aviso', s: l.i.ocup, ic: '📉', x: `${l.nombre} sale con ${f0(l.i.ocup)}% de ocupación en promedio (${l.fila.rep} camiones). Ver si se puede juntar con otro día o zona.` });
-      if (l.fila.rep >= 2 && i.cosBul && l.i.cosBul > i.cosBul * 1.25) out.push({ t: 'mal', s: 100 - (l.i.cosBul / i.cosBul) * 10, ic: '💸', x: `${l.nombre} cuesta ${fp(l.i.cosBul)} por bulto, ${f0((l.i.cosBul / i.cosBul - 1) * 100)}% más que el promedio (${fp(i.cosBul)}).` });
-      if (l.fila.rep >= 2 && l.i.ocup > 95) out.push({ t: 'mal', s: 0, ic: '⚠️', x: `${l.nombre} va al límite de carga (${f0(l.i.ocup)}% de la capacidad): conviene prever otro camión.` });
+      if (!l.i || !l.i.hayReg) return;
+      const { rep, bul } = l.fila;
+      if (rep >= 3 && l.i.ocup < 50) {
+        const hacen = Math.max(1, Math.ceil(bul / (CAP_BULTOS * OCUP_META / 100)));
+        const sobran = rep - hacen;
+        out.push({ tipo: 'carga', l, hacen, ahorro: sobran > 0 && ok(l.i.cosCam) ? sobran * l.i.cosCam : null });
+      }
+      if (rep >= 2 && i.cosBul && l.i.cosBul > i.cosBul * 1.25) out.push({ tipo: 'costo', l, ahorro: (l.i.cosBul - i.cosBul) * bul, dif: (l.i.cosBul / i.cosBul - 1) * 100 });
+      if (rep >= 2 && l.i.ocup > 95) out.push({ tipo: 'limite', l, ahorro: null });
     });
-    if (ant && i.bulCam && ant.bulCam && i.bulCam < ant.bulCam * 0.85) out.push({ t: 'aviso', s: 50, ic: '📦', x: `Los bultos por camión bajaron ${f0((1 - i.bulCam / ant.bulCam) * 100)}% contra ${mesLargo(mesPrev)}.` });
-    if (ant && i.rechPct != null && ant.rechPct != null && i.rechPct > ant.rechPct * 1.2) out.push({ t: 'mal', s: 20, ic: '❌', x: `Los rechazos subieron a ${f1(i.rechPct)}% (antes ${f1(ant.rechPct)}%).` });
-    return out.sort((p, q) => p.s - q.s).slice(0, 5);
-  }, [localidades, i, ant, mesPrev]);
+    return out.sort((p, q) => (q.tipo === 'limite') - (p.tipo === 'limite') || (q.ahorro || 0) - (p.ahorro || 0)).slice(0, 8);
+  }, [localidades, i]);
+  const ahorroTotal = useMemo(() => {
+    // Una localidad puede aparecer por carga y por costo: se cuenta solo el mayor de sus ahorros
+    const porLoc = {};
+    oportunidades.forEach((o) => { if (o.ahorro) porLoc[o.l.nombre] = Math.max(porLoc[o.l.nombre] || 0, o.ahorro); });
+    return Object.values(porLoc).reduce((s, x) => s + x, 0);
+  }, [oportunidades]);
+  // Avisos generales del período (no son de una localidad)
+  const avisos = [];
+  if (i && ant && i.bulCam && ant.bulCam && i.bulCam < ant.bulCam * 0.85) avisos.push({ t: 'aviso', ic: '📦', x: `Los bultos por camión bajaron ${f0((1 - i.bulCam / ant.bulCam) * 100)}% contra ${mesLargo(mesPrev)}.` });
+  if (i && ant && i.rechPct != null && ant.rechPct != null && i.rechPct > ant.rechPct * 1.2) avisos.push({ t: 'mal', ic: '❌', x: `Los rechazos subieron a ${f1(i.rechPct)}% (antes ${f1(ant.rechPct)}%).` });
+  const irALocalidad = (nombre) => {
+    setAbierta(nombre); setBuscar('');
+    setTimeout(() => { const el = document.getElementById(`ej-loc-${nombre}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+  };
 
   // Serie de los meses mostrados hasta el elegido, para las curvas de las tarjetas
   const serie = (f) => rango.filter((r) => r <= mes).map((r) => { const fi = filaDe(r); const x = ind(fi); const v = x ? f(x, fi) : null; return ok(v) ? v : null; });
-  const nomPrev = MESES_LARGO[+mesPrev.slice(5) - 1].toLowerCase();
+  const nomPrev = (MESES_LARGO[+mesPrev.slice(5) - 1] || '').toLowerCase();
 
   // Resumen del mes en una frase, armado con los datos
   const resumen = (() => {
@@ -220,7 +254,7 @@ export function TEjecutivo({ loggedInUser, onIr }) {
 
   return (
     <div className="ej">
-      <div className="ej-head">
+      <div className={`ej-head ${fija ? 'fija' : ''}`} style={{ top: topHead }}>
         <div>
           <h2>Resumen ejecutivo</h2>
           <p>{enCurso ? <><span className="ej-parcial">Parcial</span> {mesLargo(mes)} hasta el día {diaHoy}{a && a.dias ? ` · ${a.dias} días con reparto` : ''}</> : `Mes completo · ${mesLargo(mes)}`}</p>
@@ -300,11 +334,32 @@ export function TEjecutivo({ loggedInUser, onIr }) {
           )}
 
 
-          <Seccion id="alertas" titulo="Qué conviene mirar" sub={<>Detectado automáticamente en {mesLargo(mes)}{zona !== 'todas' ? ` · ${zona === 'tandil' ? 'Tandil' : 'Las Flores'}` : ''}.</>}>
-            <div className="ej-ops">
-              {oportunidades.length ? oportunidades.map((o, k) => <div key={k} className={`ej-op ${o.t}`} style={{ '--i': k }}><span className="ic">{o.ic}</span><span>{o.x}</span></div>)
-                : <div className="ej-op ok"><span className="ic">✅</span><span>Sin alertas: ocupación y costos dentro de lo normal en este período.</span></div>}
-            </div>
+          <Seccion id="alertas" titulo="Oportunidades del mes"
+            sub={<>Ordenadas por ahorro estimado: camiones que sobrarían si salieran al {OCUP_META}% de carga, o costo por bulto llevado al promedio. Tocá una para ver la localidad.</>}
+            acciones={ahorroTotal > 0 && <span className="ej-ahorro-tot" title="Suma del mayor ahorro de cada localidad. Es una estimación.">Hasta <b>{fpC(ahorroTotal)}</b> por mes</span>}>
+            {oportunidades.length > 0 ? (
+              <div className="ej-scroll">
+                <table className="ej-tabla ej-optabla">
+                  <thead><tr><th>Localidad</th><th>Ahorro estimado</th><th>Qué pasa</th><th>Dato</th><th>Camiones</th></tr></thead>
+                  <tbody>
+                    {oportunidades.map((o, k) => (
+                      <tr key={`${o.tipo}-${o.l.nombre}`} style={{ '--i': k }} tabIndex={0} onClick={() => irALocalidad(o.l.nombre)} onKeyDown={(e) => { if (e.key === 'Enter') irALocalidad(o.l.nombre); }}>
+                        <td className="nom">{lindo(o.l.nombre)}{zona === 'todas' && zonaDe(o.l.nombre) && <span className="ej-zona">{zonaDe(o.l.nombre)}</span>}</td>
+                        <td className="ej-ahorro">{o.ahorro ? fpC(o.ahorro) : o.tipo === 'limite' ? <span className="ej-nd">prever otro camión</span> : '—'}</td>
+                        <td>{o.tipo === 'carga' ? <span className="ej-tipo aviso">Baja carga</span> : o.tipo === 'costo' ? <span className="ej-tipo mal">Costo alto</span> : <span className="ej-tipo mal">Al límite</span>}</td>
+                        <td className="ej-dato">
+                          {o.tipo === 'costo'
+                            ? <>{fp(o.l.i.cosBul)} por bulto <small>+{f0(o.dif)}% vs promedio</small></>
+                            : <span className="ej-dato-barra"><Barra pct={o.l.i.ocup} etiqueta="Ocupación" /><span>{f0(o.l.i.ocup)}%</span></span>}
+                        </td>
+                        <td>{o.tipo === 'carga' && o.hacen < o.l.fila.rep ? <>{o.l.fila.rep} <span className="ej-flecha">→</span> <b>{o.hacen}</b></> : o.l.fila.rep}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <div className="ej-op ok"><span className="ic">✅</span><span>Sin oportunidades marcadas: ocupación y costos dentro de lo normal en este período.</span></div>}
+            {avisos.length > 0 && <div className="ej-ops" style={{ marginTop: 10 }}>{avisos.map((o, k) => <div key={k} className={`ej-op ${o.t}`}><span className="ic">{o.ic}</span><span>{o.x}</span></div>)}</div>}
           </Seccion>
 
           <Seccion id="evolucion" titulo="Evolución mes a mes" sub="Tocá un mes para verlo arriba. Los meses sin datos quedan vacíos."
@@ -323,24 +378,27 @@ export function TEjecutivo({ loggedInUser, onIr }) {
             {localidades.length ? (ordenadas.length ? (
               <div className="ej-scroll">
                 <table className="ej-tabla">
-                  <thead><tr><Th k="nombre">Localidad</Th><Th k="rep">Camiones</Th><Th k="bul">Bultos</Th><Th k="bulCam">Bult./cam.</Th><Th k="bolCam">Dest./cam.</Th><Th k="ocup">Ocup.</Th><Th k="cosBul">$/bulto</Th><Th k="jornada">Jornada</Th><th style={{ cursor: 'default' }}>Tendencia</th></tr></thead>
+                  <thead><tr><Th k="nombre">Localidad</Th><Th k="rep">Camiones</Th><Th k="bul">Bultos</Th><Th k="bulCam">Bult./cam.</Th><Th k="bolCam">Dest./cam.</Th><Th k="ocup">Ocupación</Th><Th k="cosBul">$/bulto</Th>{hayJornada && <Th k="jornada">Jornada</Th>}<th style={{ cursor: 'default' }}>Tendencia</th></tr></thead>
                   <tbody>
                     {ordenadas.map((l) => {
-                      const peor = l.i && i.cosBul && l.i.cosBul > i.cosBul * 1.25 ? 'mal' : l.i && i.cosBul && l.i.cosBul > i.cosBul * 1.1 ? 'aviso' : 'ok';
+                      const dif = l.i && ok(l.i.cosBul) && i.cosBul ? (l.i.cosBul / i.cosBul - 1) * 100 : null;
+                      const niv = nivelOcup(l.i?.ocup);
+                      const part = a.bul ? (l.fila.bul / a.bul) * 100 : 0;
                       return (
                         <React.Fragment key={l.nombre}>
-                          <tr className={abierta === l.nombre ? 'abierta' : ''} onClick={() => setAbierta(abierta === l.nombre ? null : l.nombre)} tabIndex={0}
+                          <tr id={`ej-loc-${l.nombre}`} className={abierta === l.nombre ? 'abierta' : ''} onClick={() => setAbierta(abierta === l.nombre ? null : l.nombre)} tabIndex={0}
                             onKeyDown={(e) => { if (e.key === 'Enter') setAbierta(abierta === l.nombre ? null : l.nombre); }}>
-                            <td className="nom">{l.nombre}</td>
-                            <td>{l.fila.rep}</td><td>{f0(l.fila.bul)}</td>
+                            <td className="nom">{lindo(l.nombre)}{zona === 'todas' && zonaDe(l.nombre) && <span className="ej-zona">{zonaDe(l.nombre)}</span>}</td>
+                            <td>{l.fila.rep}</td>
+                            <td className="ej-part" title={`${f1(part)}% de los bultos del período`}>{f0(l.fila.bul)}<i style={{ width: `${Math.min(100, part)}%` }} /></td>
                             <td>{l.i ? f0(l.i.bulCam) : '—'}</td><td>{l.i ? f1(l.i.bolCam) : '—'}</td>
-                            <td><Semaforo nivel={nivelOcup(l.i?.ocup)} texto="Ocupación" /> {l.i ? `${f0(l.i.ocup)}%` : '—'}</td>
-                            <td><Semaforo nivel={peor} texto="Costo por bulto vs promedio" /> {l.i ? fp(l.i.cosBul) : '—'}</td>
-                            <td>{l.i?.jornada != null ? `${f1(l.i.jornada)} h` : '—'}</td>
+                            <td>{l.i && ok(l.i.ocup) ? <>{f0(l.i.ocup)}% <span className={`ej-niv ${niv}`}>{NIVEL_OCUP[niv]}</span></> : '—'}</td>
+                            <td>{l.i && ok(l.i.cosBul) && l.i.cosBul > 0 ? <>{fp(l.i.cosBul)}{ok(dif) && Math.abs(dif) >= 5 && <small className={`ej-dif ${dif > 0 ? 'mal' : 'ok'}`}>{dif > 0 ? '+' : '−'}{f0(Math.abs(dif))}%</small>}</> : '—'}</td>
+                            {hayJornada && <td>{l.i?.jornada != null ? `${f1(l.i.jornada)} h` : '—'}</td>}
                             <td><Spark valores={l.spark} /></td>
                           </tr>
                           {abierta === l.nombre && l.i && (
-                            <tr><td colSpan={9} className="ej-detalle">
+                            <tr><td colSpan={hayJornada ? 9 : 8} className="ej-detalle">
                               <div className="ej-mini">
                                 <div><b>{l.fila.dias}</b><span>días con reparto</span></div>
                                 <div><b>{f0(l.fila.bol)}</b><span>destinos cargados</span></div>
@@ -357,6 +415,14 @@ export function TEjecutivo({ loggedInUser, onIr }) {
                       );
                     })}
                   </tbody>
+                  {i.hayReg && (
+                    <tfoot><tr>
+                      <td className="nom">Total{buscar.trim() ? ' del período' : ''}</td>
+                      <td>{f0(a.rep)}</td><td>{f0(a.bul)}</td><td>{f0(i.bulCam)}</td><td>{f1(i.bolCam)}</td>
+                      <td>{ok(i.ocup) ? `${f0(i.ocup)}%` : '—'}</td><td>{ok(i.cosBul) ? fp(i.cosBul) : '—'}</td>
+                      {hayJornada && <td>{ok(i.jornada) ? `${f1(i.jornada)} h` : '—'}</td>}<td />
+                    </tr></tfoot>
+                  )}
                 </table>
               </div>
             ) : <div className="ej-vacio">Ninguna localidad coincide con «{buscar}».</div>) : <div className="ej-vacio">Sin localidades para este período.</div>}
