@@ -1689,7 +1689,7 @@ export default function App() {
           />
         )}
         {tab === "biolinks" && <TBiolinks />}
-        {tab === "ejecutivo" && <TEjecutivo loggedInUser={loggedInUser} />}
+        {tab === "ejecutivo" && <TEjecutivo loggedInUser={loggedInUser} onIr={(t) => setTab(t)} />}
         {tab === "simulacion" && <TSimulacion loggedInUser={loggedInUser} cfg={cfg} ausencias={aus} />}
       </Suspense>
         </ErrorTab>

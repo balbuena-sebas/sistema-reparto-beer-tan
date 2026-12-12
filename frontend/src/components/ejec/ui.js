@@ -42,15 +42,16 @@ export function Variacion({ actual, previo, mejorSiBaja = false, sufijo = 'vs me
 }
 
 // Tarjeta de indicador: etiqueta, valor grande, detalle y variación.
-export function Tile({ icono, etiqueta, children, detalle, variacion, tono = 'base', ayuda, idx = 0, onClick, activa }) {
+export function Tile({ icono, etiqueta, children, detalle, variacion, tendencia, tono = 'base', ayuda, idx = 0, onClick, activa, clase = '' }) {
   return (
-    <div className={`ej-tile t-${tono} ${onClick ? 'click' : ''} ${activa ? 'activa' : ''}`} style={{ '--i': idx }} title={ayuda}
+    <div className={`ej-tile t-${tono} ${clase} ${onClick ? 'click' : ''} ${activa ? 'activa' : ''}`} style={{ '--i': idx }} title={ayuda}
       onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}>
       <div className="ej-tile-top"><span className="ej-ic">{icono}</span><span className="ej-et">{etiqueta}</span></div>
       <div className="ej-val">{children}</div>
       {detalle && <div className="ej-det">{detalle}</div>}
       {variacion}
+      {tendencia && <div className="ej-tend">{tendencia}</div>}
     </div>
   );
 }
@@ -104,12 +105,20 @@ export function Evolucion({ puntos, fmt = (n) => n.toLocaleString('es-AR'), colo
 }
 
 // Mini línea para tablas
-export function Spark({ valores, color = 'var(--ej-acento)' }) {
+// area: versión ancha para tarjetas, con relleno suave debajo de la línea.
+export function Spark({ valores, color = 'var(--ej-acento)', area = false, titulo }) {
   const v = valores.filter((n) => n != null && Number.isFinite(n));
-  if (v.length < 2) return <span className="ej-nd">—</span>;
-  const w = 70, h = 22, mx = Math.max(...v), mn = Math.min(...v), rg = mx - mn || 1;
-  const pts = valores.map((n, i) => (n == null ? null : [(w / (valores.length - 1)) * i, h - 3 - ((n - mn) / rg) * (h - 6)])).filter(Boolean);
-  return <svg className="ej-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  if (v.length < 2) return area ? null : <span className="ej-nd">—</span>;
+  const w = area ? 200 : 70, h = area ? 34 : 22, mx = Math.max(...v), mn = Math.min(...v), rg = mx - mn || 1;
+  const pts = valores.map((n, i) => (n == null || !Number.isFinite(n) ? null : [(w / (valores.length - 1)) * i, h - 3 - ((n - mn) / rg) * (h - 6)])).filter(Boolean);
+  const linea = pts.map((p) => p.map((c) => c.toFixed(1)).join(',')).join(' ');
+  return (
+    <svg className={`ej-spark ${area ? 'area' : ''}`} width={area ? '100%' : w} height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none"
+      role={titulo ? 'img' : undefined} aria-label={titulo} aria-hidden={titulo ? undefined : 'true'}>
+      {area && <polygon points={`${pts[0][0]},${h} ${linea} ${pts[pts.length - 1][0]},${h}`} fill={color} opacity=".12" />}
+      <polyline points={linea} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }
 
 // Chips de estado de los datos del período (qué fuentes tienen datos)

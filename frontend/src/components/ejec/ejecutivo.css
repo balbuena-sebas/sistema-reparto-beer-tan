@@ -133,3 +133,40 @@
 .ej-head h2::after { content: ""; display: block; width: 36px; height: 3px; border-radius: 3px; margin-top: 6px; background: linear-gradient(90deg, #e8b23a, #b07a12); }
 .ej-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(60,40,15,.10); }
 .ej-tile-top svg, .ej-tile-top .ic { color: #a06c0c; }
+
+/* ── Tanda 1: resumen, indicadores principales y secundarios ─────────────── */
+.ej-parcial { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a5a00; background: #fbf0d6; border: 1px solid #ecd39a; border-radius: 5px; padding: 1px 6px; margin-right: 4px; vertical-align: 1px; }
+
+.ej-resumen { position: relative; background: linear-gradient(135deg, #2b2118 0%, #3a2a18 100%); color: #f3ebdd; border-radius: 14px; padding: 18px 22px 18px 26px; box-shadow: 0 6px 20px rgba(60,40,15,.14); overflow: hidden; animation: ejEntra .4s both; }
+.ej-resumen::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #e8b23a, #b07a12); }
+.ej-resumen-et { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #e8b23a; margin-bottom: 6px; }
+.ej-resumen p { margin: 0; font-size: 16px; line-height: 1.6; max-width: 980px; }
+.ej-resumen b { color: #fff; font-weight: 600; }
+
+.ej-grid-hero { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.ej-tile.hero { padding: 16px 18px 10px; gap: 6px; }
+.ej-tile.hero .ej-val { font-size: 32px; font-weight: 700; }
+.ej-tile.hero .ej-tile-top { font-size: 12px; }
+.ej-tend { margin: 4px -18px -10px; height: 34px; }
+.ej-spark.area { display: block; }
+
+.ej-grid-chica { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.ej-grid-chica:empty { display: none; }
+.ej-tile.chica { padding: 10px 14px; gap: 2px; box-shadow: none; background: #fdfbf7; }
+.ej-tile.chica .ej-val { font-size: 19px; font-weight: 600; }
+.ej-tile.chica .ej-det { font-size: 12px; }
+.ej-tile.chica .ej-tile-top { font-size: 11px; }
+
+.ej-faltan { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; color: var(--ej-sut); padding: 8px 12px; border: 1px dashed #d4c9b8; border-radius: 10px; background: rgba(255,255,255,.5); }
+.ej-faltan .ic { color: #a06c0c; font-size: 15px; }
+.ej-faltan span:nth-child(2) { flex: 1 1 260px; }
+.ej-faltan b { color: var(--ej-tinta); font-weight: 600; }
+
+@media (max-width: 680px) {
+  .ej-resumen { padding: 14px 16px 14px 20px; }
+  .ej-resumen p { font-size: 14.5px; }
+  .ej-grid-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ej-tile.hero .ej-val { font-size: 23px; }
+  .ej-tend { margin: 2px -12px -10px; height: 26px; }
+  .ej-grid-chica { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
