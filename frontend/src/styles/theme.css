@@ -305,3 +305,57 @@ code, pre, kbd, .bt-loading-code { font-family: var(--font-code); }
   .seg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .seg-tab { flex: 0 0 auto; }
 }
+
+/* ══ Retoque cálido: tonos papel y cobre de la marca ═══════════════════════ */
+:root {
+  --bg: #f5f1ea; --bg3: #faf7f2; --border: #e6dfd3; --border2: #d4c9b8;
+  --text: #1f1a14; --text2: #4a4239; --text3: #7a6f62; --muted: #a39887;
+  --ink: #2b2118; --ink-2: #221a12;
+  --accent: #b07a12; --accent-soft: #fbf3e2; --accent2: #2f6a7a;
+  --radius: 9px; --radius-lg: 14px;
+  --shadow: 0 1px 2px rgba(60, 40, 15, .06), 0 1px 1px rgba(60, 40, 15, .03);
+  --shadow-md: 0 8px 22px rgba(60, 40, 15, .10);
+  --focus: 0 0 0 3px rgba(176, 122, 18, .22);
+}
+body { background: var(--bg) radial-gradient(1200px 380px at 50% -120px, #fbe7bf 0%, rgba(251,231,191,0) 70%) no-repeat; }
+
+/* Encabezado: café oscuro con línea cobre */
+.app-head { background: linear-gradient(180deg, #2b2118 0%, #221a12 100%); border-bottom: 2px solid #b07a12; }
+.nav-tab { color: #bfb2a0; }
+.nav-tab:hover { color: #fff3dc; }
+.nav-tab-active { border-bottom-color: #e8b23a; color: #fff; }
+.nav-date, .nav-user-tx span { color: #bfb2a0; }
+.nav-user-av { background: linear-gradient(135deg, #e8b23a, #b07a12); color: #221a12; font-weight: 700; }
+.nav-salir { border-color: #4a3b2a; color: #e6dccd; }
+.nav-salir:hover { background: #3a2c1e; }
+.app-sub { background: rgba(255,253,249,.92); backdrop-filter: blur(6px); }
+.app-sub-btn.app-sub-on { color: var(--text); border-bottom-color: var(--accent) !important; }
+
+/* Títulos con un acento de color */
+.dash-title { font-size: 24px; font-weight: 700; }
+.dash-title::after { content: ""; display: block; width: 36px; height: 3px; border-radius: 3px; margin-top: 6px; background: linear-gradient(90deg, #e8b23a, #b07a12); }
+.card-title, .chart-title, .list-editor-title { color: var(--text2); }
+
+/* Tarjetas: más suaves, con franja de color y leve elevación */
+.dash-card, .card, .list-editor, .kpi-tile, .stat-card { border-color: var(--border); }
+.stat-card, .kpi-tile { position: relative; overflow: hidden; }
+.stat-card::after, .kpi-tile::after { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--kc, var(--accent)); opacity: .85; }
+.stat-card .stat-icon, .kpi-tile-ic { background: color-mix(in srgb, var(--kc, #b07a12) 14%, #fff); border-color: color-mix(in srgb, var(--kc, #b07a12) 26%, #fff); border-radius: 10px; }
+.stat-link:hover, .kpi-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-link, .kpi-tile { transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+.stat-value { font-weight: 700; }
+
+/* Botones: el principal en cobre de la marca */
+.btn-primary-action { background: linear-gradient(180deg, #bf8616, #a06c0c); border-color: #a06c0c; color: #fff; box-shadow: 0 1px 2px rgba(120,80,10,.25); }
+.btn-primary-action:hover { background: linear-gradient(180deg, #a87512, #8c5e09); }
+.btn-secondary-action:hover, .btn-edit:hover { background: var(--accent-soft); border-color: #e2c98f; }
+
+/* Barras y tablas con tonos de la marca */
+.obj-bar-bg, .top-bar-wrap, .chart-bar-wrap { background: #efe8dc; }
+.top-bar, .obj-bar-fill { background: linear-gradient(90deg, #e8b23a, #b07a12); }
+.chart-bar-fill { background: linear-gradient(180deg, #d39a2a, #a8730c); }
+.dash-table td { border-bottom-color: #f0eadf; }
+.dash-table tr:hover td { background: #fbf6ec; }
+.seg-tab.on, .seg-tab.active { border-bottom-color: var(--accent) !important; }
+.tut-primario { background: #a06c0c; }
+::-webkit-scrollbar-thumb { background: #d6cab6; }

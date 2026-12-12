@@ -1,5 +1,5 @@
 /* Formato ejecutivo — estilos compartidos y livianos */
-.ej { --ej-acento: #2f5d8a; --ej-marca: #a26f00; --ej-ok: #1f7a4d; --ej-aviso: #b7791f; --ej-mal: #b42318; --ej-fondo: #fff; --ej-borde: #e3e6eb; --ej-sut: #6b7280; --ej-tinta: #111827; display: grid; gap: 16px; font-size: 14.5px; color: var(--ej-tinta); }
+.ej { --ej-acento: #a06c0c; --ej-marca: #a26f00; --ej-ok: #1f7a4d; --ej-aviso: #b7791f; --ej-mal: #b42318; --ej-fondo: #fff; --ej-borde: #e6dfd3; --ej-sut: #7a6f62; --ej-tinta: #1f1a14; display: grid; gap: 16px; font-size: 14.5px; color: var(--ej-tinta); }
 .ej * { box-sizing: border-box; }
 
 .ej-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
@@ -17,11 +17,11 @@
 .ej-chip.nd { color: var(--ej-sut); background: #f9fafb; }
 
 .ej-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
-.ej-tile { position: relative; background: var(--ej-fondo); border: 1px solid var(--ej-borde); border-radius: 10px; box-shadow: 0 1px 2px rgba(16,24,40,.05); padding: 14px 16px 12px; display: grid; gap: 4px; align-content: start; overflow: hidden; animation: ejEntra .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.ej-tile { position: relative; background: var(--ej-fondo); border: 1px solid var(--ej-borde); border-radius: 14px; box-shadow: 0 1px 2px rgba(60,40,15,.06); padding: 14px 16px 12px; display: grid; gap: 4px; align-content: start; overflow: hidden; animation: ejEntra .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform .15s, box-shadow .15s, border-color .15s; }
 .ej-tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
 .ej-tile.t-ok::before { background: var(--ej-ok); } .ej-tile.t-aviso::before { background: var(--ej-aviso); } .ej-tile.t-mal::before { background: var(--ej-mal); }
 .ej-tile.click { cursor: pointer; } .ej-tile.click:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
-.ej-tile.activa { border-color: var(--ej-acento); box-shadow: 0 0 0 2px rgba(47,93,138,.15); }
+.ej-tile.activa { border-color: var(--ej-acento); box-shadow: 0 0 0 2px rgba(176,122,18,.2); }
 .ej-tile-top { display: flex; align-items: center; gap: 8px; color: var(--ej-sut); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .ej-ic { font-size: 14px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: #f3f5f8; color: #374151; }
 .ej-val { font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -42,7 +42,7 @@
 
 .ej-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
 .ej-chips button { flex: 0 0 auto; border: 1px solid var(--ej-borde); background: #fff; border-radius: 6px; padding: 6px 12px; font: 500 13px inherit; color: var(--ej-sut); cursor: pointer; transition: all .15s; }
-.ej-chips button.on { background: #1f2937; color: #fff; border-color: #1f2937; }
+.ej-chips button.on { background: #2b2118; color: #fff3dc; border-color: #2b2118; }
 
 .ej-evo svg { width: 100%; height: auto; max-height: 220px; display: block; overflow: visible; }
 .ej-bar { transform-box: fill-box; transform-origin: bottom; animation: ejSube .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); opacity: .55; transition: opacity .15s; }
@@ -112,7 +112,7 @@
 .ej-btn:hover:not(:disabled) { background: #f8f9fb; border-color: #9ca3af; }
 .ej-btn:disabled { opacity: .5; cursor: default; }
 .ej-buscar { border: 1px solid #cfd4dc; border-radius: 8px; padding: 6px 10px; font: 400 13px inherit; min-width: 0; width: 190px; max-width: 100%; }
-.ej-buscar:focus { outline: none; border-color: var(--ej-acento); box-shadow: 0 0 0 3px rgba(47,93,138,.15); }
+.ej-buscar:focus { outline: none; border-color: var(--ej-acento); box-shadow: 0 0 0 3px rgba(176,122,18,.2); }
 
 /* Barra y pie del mapa; en pantalla completa ocupa todo */
 .ej-mapa-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -128,3 +128,8 @@
   .ej-buscar { width: 100%; flex: 1 1 140px; }
   .ej-sec-acc { width: 100%; }
 }
+
+/* Retoque cálido: acento cobre bajo el título y en las tarjetas */
+.ej-head h2::after { content: ""; display: block; width: 36px; height: 3px; border-radius: 3px; margin-top: 6px; background: linear-gradient(90deg, #e8b23a, #b07a12); }
+.ej-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(60,40,15,.10); }
+.ej-tile-top svg, .ej-tile-top .ic { color: #a06c0c; }
