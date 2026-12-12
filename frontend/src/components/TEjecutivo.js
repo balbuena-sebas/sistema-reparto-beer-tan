@@ -104,6 +104,16 @@ export function TEjecutivo({ loggedInUser, onIr }) {
     window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', medir);
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', medir); };
   }, []);
+  // Informe del mes: abre todas las secciones, saca el mapa y llama a imprimir (de ahí se puede guardar como PDF)
+  const [imprimiendo, setImprimiendo] = useState(false);
+  useEffect(() => {
+    if (!imprimiendo) return undefined;
+    const fin = () => setImprimiendo(false);
+    window.addEventListener('afterprint', fin);
+    const t = setTimeout(() => { window.print(); }, 900); // deja terminar las animaciones de los números
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', fin); };
+  }, [imprimiendo]);
+  const imprimir = () => { setAbierta(null); setBuscar(''); setImprimiendo(true); };
   const esAdmin = String((loggedInUser && loggedInUser.role) || '').toLowerCase() === 'admin';
 
   const cargar = useCallback(async (forzar = false) => {
@@ -226,6 +236,9 @@ export function TEjecutivo({ loggedInUser, onIr }) {
   })();
 
   const m = METRICAS.find((x) => x.id === met) || METRICAS[0];
+  const valDe = (mm) => { const x = ind(filaDe(mm)); const v = x ? m.v(x) : null; return ok(v) ? v : null; };
+  const mesAnio = suma(mes, -12);
+  const vMes = valDe(mes), vAnio = valDe(mesAnio);
   const puntos = rango.map((r) => { const x = ind(filaDe(r)); const v = x ? m.v(x) : null; return { etiqueta: MESES[+r.slice(5) - 1], valor: v != null && Number.isFinite(v) ? v : null, mes: r }; });
 
   // Exporta la tabla de localidades tal como se ve (filtro y orden) a un CSV que abre Excel
@@ -254,6 +267,10 @@ export function TEjecutivo({ loggedInUser, onIr }) {
 
   return (
     <div className="ej">
+      <div className="ej-print-head" aria-hidden="true">
+        <div><b>Beer Tan SA</b> · Informe ejecutivo de reparto</div>
+        <div>{mesLargo(mes)}{enCurso ? ` (parcial, al día ${diaHoy})` : ''} · Zona: {zona === 'todas' ? 'todas' : zona === 'tandil' ? 'Tandil' : 'Las Flores'} · Generado el {new Date().toLocaleDateString('es-AR')}</div>
+      </div>
       <div className={`ej-head ${fija ? 'fija' : ''}`} style={{ top: topHead }}>
         <div>
           <h2>Resumen ejecutivo</h2>
@@ -266,6 +283,7 @@ export function TEjecutivo({ loggedInUser, onIr }) {
           <div className="ej-seg" role="group" aria-label="Zona">
             {[['todas', 'Todas'], ['tandil', 'Tandil'], ['flores', 'Las Flores']].map(([k, lb]) => <button key={k} className={zona === k ? 'on' : ''} onClick={() => { setZona(k); setAbierta(null); }}>{lb}</button>)}
           </div>
+          <button className="ej-btn ej-btn-inf" onClick={imprimir} disabled={!a || imprimiendo} title="Arma una versión para imprimir o guardar como PDF">🖨 Informe del mes</button>
           {esAdmin && <button className="ej-btn" onClick={() => cargar(true)} disabled={cargando} title="Vuelve a calcular todos los meses mostrados">{cargando ? 'Calculando…' : '↻ Recalcular'}</button>}
         </div>
       </div>
@@ -334,7 +352,7 @@ export function TEjecutivo({ loggedInUser, onIr }) {
           )}
 
 
-          <Seccion id="alertas" titulo="Oportunidades del mes"
+          <Seccion id="alertas" forzarAbierta={imprimiendo} titulo="Oportunidades del mes"
             sub={<>Ordenadas por ahorro estimado: camiones que sobrarían si salieran al {OCUP_META}% de carga, o costo por bulto llevado al promedio. Tocá una para ver la localidad.</>}
             acciones={ahorroTotal > 0 && <span className="ej-ahorro-tot" title="Suma del mayor ahorro de cada localidad. Es una estimación.">Hasta <b>{fpC(ahorroTotal)}</b> por mes</span>}>
             {oportunidades.length > 0 ? (
@@ -362,13 +380,21 @@ export function TEjecutivo({ loggedInUser, onIr }) {
             {avisos.length > 0 && <div className="ej-ops" style={{ marginTop: 10 }}>{avisos.map((o, k) => <div key={k} className={`ej-op ${o.t}`}><span className="ic">{o.ic}</span><span>{o.x}</span></div>)}</div>}
           </Seccion>
 
-          <Seccion id="evolucion" titulo="Evolución mes a mes" sub="Tocá un mes para verlo arriba. Los meses sin datos quedan vacíos."
+          <Seccion id="evolucion" forzarAbierta={imprimiendo} titulo={imprimiendo ? `Evolución: ${m.lb}` : 'Evolución mes a mes'} sub="Tocá un mes para verlo arriba. La línea punteada es la capacidad; la otra, el promedio de los meses con datos."
             acciones={<div className="ej-seg" role="group" aria-label="Cantidad de meses">{[6, 12, 24].map((x) => <button key={x} className={n === x ? 'on' : ''} onClick={() => setN(x)}>{x} meses</button>)}</div>}>
             <div className="ej-chips" role="tablist">{METRICAS.map((x) => <button key={x.id} role="tab" aria-selected={met === x.id} className={met === x.id ? 'on' : ''} onClick={() => setMet(x.id)}>{x.lb}</button>)}</div>
-            <Evolucion puntos={puntos} fmt={m.fmt} sel={rango.indexOf(mes)} onSel={(idx) => { const r = rango[idx]; if (porMes[r]) elegirMes(r); }} linea={m.ref} />
+            <Evolucion puntos={puntos} fmt={m.fmt} sel={rango.indexOf(mes)} onSel={(idx) => { const r = rango[idx]; if (porMes[r]) elegirMes(r); }} linea={m.ref} lineaEt={m.ref ? 'Capacidad' : undefined} />
+            {vMes != null && (
+              <div className="ej-evo-pie">
+                <b>{m.lb}</b> en {mesLargo(mes)}: <b>{m.fmt(vMes)}</b>
+                {vAnio != null
+                  ? <> · {mesLargo(mesAnio)}: {m.fmt(vAnio)} <Variacion actual={vMes} previo={vAnio} mejorSiBaja={!!m.bajaBien} sufijo="vs un año antes" /></>
+                  : null}
+              </div>
+            )}
           </Seccion>
 
-          <Seccion id="localidades" titulo={`Localidades${localidades.length ? ` (${localidades.length})` : ''}`} sub="Tocá una para ver su detalle. Ordená con los títulos de las columnas."
+          <Seccion id="localidades" forzarAbierta={imprimiendo} titulo={`Localidades${localidades.length ? ` (${localidades.length})` : ''}`} sub="Tocá una para ver su detalle. Ordená con los títulos de las columnas."
             acciones={localidades.length > 0 && (
               <>
                 <input className="ej-buscar" type="search" placeholder="Buscar localidad…" value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar localidad" />
@@ -428,9 +454,9 @@ export function TEjecutivo({ loggedInUser, onIr }) {
             ) : <div className="ej-vacio">Ninguna localidad coincide con «{buscar}».</div>) : <div className="ej-vacio">Sin localidades para este período.</div>}
           </Seccion>
 
-          <Seccion id="mapa" titulo="Mapa de entregas" abiertaInicial={false} sub={<>Clientes entregados en {mesLargo(mes)} según el romaneo del ruteador.</>}>
+          {!imprimiendo && <Seccion id="mapa" titulo="Mapa de entregas" abiertaInicial={false} sub={<>Clientes entregados en {mesLargo(mes)} según el romaneo del ruteador.</>}>
             <Suspense fallback={<div className="ej-cargando">Cargando mapa…</div>}><MapaEntregas mes={mes} zona={zona} /></Suspense>
-          </Seccion>
+          </Seccion>}
         </>
       )}
     </div>

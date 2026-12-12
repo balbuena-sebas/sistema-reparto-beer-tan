@@ -72,30 +72,36 @@ export function Barra({ pct, bajo = 50, alto = 75, invertida = false, etiqueta }
 export const Semaforo = ({ nivel, texto }) => <span className={`ej-sem ${nivel}`} title={texto}>{nivel === 'ok' ? '●' : nivel === 'aviso' ? '●' : nivel === 'mal' ? '●' : '○'}</span>;
 
 // Gráfico de barras de evolución (SVG propio). puntos: [{ etiqueta, valor|null }]
-export function Evolucion({ puntos, fmt = (n) => n.toLocaleString('es-AR'), color = 'var(--ej-acento)', sel, onSel, linea }) {
+// linea: referencia fija (capacidad, 100%) con su etiqueta lineaEt. Se dibuja también el promedio de los meses con datos.
+// Con hasta 12 meses cada barra lleva su valor; con más, solo la elegida o la que está bajo el mouse.
+export function Evolucion({ puntos, fmt = (n) => n.toLocaleString('es-AR'), color = 'var(--ej-acento)', sel, onSel, linea, lineaEt }) {
   const [hover, setHover] = useState(null);
   const vals = puntos.map((p) => p.valor).filter((v) => v != null && Number.isFinite(v));
-  const max = Math.max(1, ...vals, linea || 0);
-  const W = Math.max(280, puntos.length * 38), H = 150, B = 22, T = 14;
-  const bw = Math.min(26, (W / puntos.length) * 0.62);
-  const x = (i) => (W / puntos.length) * (i + 0.5);
+  const prom = vals.length > 1 ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
+  const max = Math.max(1, ...vals, linea || 0) * 1.08;
+  const W = Math.max(280, puntos.length * 38), H = 170, B = 22, T = 18, D = 64; // D: margen derecho para las etiquetas de las líneas
+  const paso = (W - D) / puntos.length;
+  const bw = Math.min(26, paso * 0.62);
+  const x = (i) => paso * (i + 0.5);
   const y = (v) => T + (H - B - T) * (1 - v / max);
   const act = hover != null ? hover : sel;
+  const todos = puntos.length <= 12;
   return (
     <div className="ej-evo">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Evolución mensual" preserveAspectRatio="xMidYMid meet">
-        {linea != null && <line x1="0" x2={W} y1={y(linea)} y2={y(linea)} className="ej-ref" />}
+        {linea != null && <><line x1="0" x2={W - D + 4} y1={y(linea)} y2={y(linea)} className="ej-ref" /><text x={W - D + 8} y={y(linea) + 3.5} className="ej-ref-et">{lineaEt || fmt(linea)}</text></>}
+        {prom != null && <><line x1="0" x2={W - D + 4} y1={y(prom)} y2={y(prom)} className="ej-prom" /><text x={W - D + 8} y={y(prom) + 3.5} className="ej-prom-et">Prom. {fmt(prom)}</text></>}
         {puntos.map((p, i) => {
           const hay = p.valor != null && Number.isFinite(p.valor);
           const top = hay ? y(p.valor) : H - B;
           return (
             <g key={p.etiqueta + i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => onSel && onSel(i)} style={{ cursor: onSel ? 'pointer' : 'default' }}>
-              <rect x={x(i) - (W / puntos.length) / 2} y={0} width={W / puntos.length} height={H} fill="transparent" />
+              <rect x={x(i) - paso / 2} y={0} width={paso} height={H} fill="transparent" />
               {hay
                 ? <rect className={`ej-bar ${act === i ? 'on' : ''}`} x={x(i) - bw / 2} y={top} width={bw} height={Math.max(2, H - B - top)} rx="4" style={{ '--i': i, fill: color }} />
                 : <rect x={x(i) - bw / 2} y={H - B - 3} width={bw} height="3" rx="1.5" className="ej-bar-nd" />}
               <text x={x(i)} y={H - 6} textAnchor="middle" className={`ej-x ${act === i ? 'on' : ''}`}>{p.etiqueta}</text>
-              {act === i && hay && <text x={x(i)} y={Math.max(10, top - 5)} textAnchor="middle" className="ej-v">{fmt(p.valor)}</text>}
+              {hay && (todos || act === i) && <text x={x(i)} y={Math.max(10, top - 5)} textAnchor="middle" className={`ej-v ${act === i ? 'on' : ''}`}>{fmt(p.valor)}</text>}
             </g>
           );
         })}
@@ -134,8 +140,10 @@ export function Fuentes({ items }) {
 
 // Sección plegable con título, bajada y acciones. Recuerda en este navegador si quedó abierta o cerrada.
 const leerPlegado = (id, def) => { try { const v = localStorage.getItem(`ej-sec:${id}`); return v == null ? def : v === '1'; } catch { return def; } };
-export function Seccion({ id, titulo, sub, acciones, abiertaInicial = true, children }) {
-  const [abierta, setAbierta] = useState(() => leerPlegado(id, abiertaInicial));
+// forzarAbierta: la muestra abierta sin tocar lo guardado (se usa al imprimir el informe)
+export function Seccion({ id, titulo, sub, acciones, abiertaInicial = true, forzarAbierta = false, children }) {
+  const [abiertaGuardada, setAbierta] = useState(() => leerPlegado(id, abiertaInicial));
+  const abierta = forzarAbierta || abiertaGuardada;
   const alternar = () => setAbierta((a) => { try { localStorage.setItem(`ej-sec:${id}`, a ? '0' : '1'); } catch { /* sin almacenamiento */ } return !a; });
   return (
     <section className={`ej-card ej-sec ${abierta ? '' : 'plegada'}`} aria-labelledby={`ej-sec-${id}`}>

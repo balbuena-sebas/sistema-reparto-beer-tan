@@ -211,3 +211,45 @@
   .ej-dato-barra .ej-barra { width: 50px; }
 }
 .ej-tabla thead th:first-child { background: #faf7f2; }
+
+/* ── Tanda 3: gráfico de evolución e informe para imprimir ──────────────── */
+.ej-v { font-size: 9.5px; font-weight: 600; fill: var(--ej-sut); }
+.ej-v.on { font-size: 11px; font-weight: 700; fill: var(--ej-tinta); }
+.ej-ref { stroke: #b9ae9c; }
+.ej-ref-et { font-size: 9.5px; fill: #8c8172; }
+.ej-prom { stroke: var(--ej-acento); stroke-width: 1.2; opacity: .7; }
+.ej-prom-et { font-size: 9.5px; font-weight: 600; fill: var(--ej-acento); }
+.ej-evo-pie { margin-top: 8px; font-size: 13px; color: var(--ej-sut); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.ej-evo-pie b { color: var(--ej-tinta); font-weight: 600; }
+.ej-evo-pie .ej-var { margin-left: 4px; }
+.ej-print-head { display: none; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff !important; }
+  .app-head, .app-sub, .app-bottom, .app-footer, .tut-fab, .tut-menu, .toast, .ej-ctrl, .ej-sec-acc, .ej-sec-flecha, .ej-chips, .ej-faltan button, .ej-evo-pie .ej-nd { display: none !important; }
+  .app-main { padding: 0 !important; margin: 0 !important; }
+  .ej { gap: 12px; font-size: 12.5px; }
+  .ej-print-head { display: flex !important; justify-content: space-between; gap: 12px; font-size: 11px; color: #555; border-bottom: 2px solid #b07a12; padding-bottom: 6px; }
+  .ej-print-head b { color: #1f1a14; }
+  .ej-head { position: static !important; margin: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; }
+  .ej-head h2 { font-size: 20px !important; }
+  .ej-head p { display: block !important; }
+  .ej-resumen { box-shadow: none; }
+  .ej-resumen p { font-size: 13.5px; }
+  .ej-tile, .ej-card, .ej-sec, .ej-resumen { box-shadow: none !important; animation: none !important; transform: none !important; }
+  .ej-tile, .ej-resumen, .ej-evo, .ej-faltan { break-inside: avoid; }
+  .ej-grid-hero, .ej-grid-chica { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+  .ej-tile.hero .ej-val { font-size: 24px; }
+  .ej-bar, .ej-barra i, .ej-optabla tbody tr, .ej-op { animation: none !important; }
+  .ej-bar { opacity: .8; } .ej-bar.on { opacity: 1; }
+  .ej-scroll { overflow: visible !important; }
+  .ej-tabla { font-size: 11.5px; }
+  .ej-tabla td, .ej-tabla th { padding: 5px 6px; }
+  .ej-tabla th:first-child, .ej-tabla td:first-child { position: static !important; }
+  .ej-tabla tr { break-inside: avoid; }
+  .ej-tabla thead { display: table-header-group; }
+  .ej-sec-tit { pointer-events: none; }
+  .ej-sec-head .sub { display: none; }
+}
