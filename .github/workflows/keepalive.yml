@@ -1,16 +1,52 @@
 name: Keep services awake
 
+# Mantiene despiertos Render (backend), Supabase y Neon (bases).
+# GitHub no garantiza el intervalo: en cuentas gratuitas suele correr cada pocas horas.
+# Alcanza para que Supabase no se pause (pausa tras 7 días sin uso), no para que Render no duerma.
+# Si el repo pasa 60 días sin actividad, GitHub desactiva este workflow: reactivarlo en
+# Actions → Keep services awake → Enable workflow.
+
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch: {}
 
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API: https://sistema-reparto-beer-tan.onrender.com
+      KEY: ${{ secrets.RENDER_API_SECRET_KEY }}
     steps:
-      - name: Ping backend /api/dbstats (keeps Render + Supabase + Neon awake)
+      - name: Despertar el backend (Render)
         run: |
-          curl -sS -m 30 -o /dev/null -w "HTTP %{http_code}\n" \
-            -H "x-api-key: ${{ secrets.RENDER_API_SECRET_KEY }}" \
-            https://sistema-reparto-beer-tan.onrender.com/api/dbstats
+          # Render dormido tarda hasta ~60 s en arrancar: se reintenta hasta 5 veces
+          curl -sS -f -m 90 --retry 5 --retry-delay 10 --retry-all-errors \
+            -o /dev/null -w "health: HTTP %{http_code} en %{time_total}s\n" \
+            "$API/health"
+
+      - name: Consultar las bases (Supabase + Neon)
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Falta el secreto RENDER_API_SECRET_KEY (Settings → Secrets and variables → Actions). Debe ser igual a API_SECRET_KEY de Render."
+            exit 1
+          fi
+          code=$(curl -sS -m 90 --retry 3 --retry-delay 10 --retry-all-errors \
+            -H "x-api-key: $KEY" -o resp.json -w "%{http_code}" "$API/api/dbstats" || echo 000)
+          echo "dbstats: HTTP $code"
+          if [ "$code" = "401" ]; then
+            echo "::error::La clave RENDER_API_SECRET_KEY no coincide con API_SECRET_KEY de Render: el ping no llega a la base."
+            exit 1
+          fi
+          if [ "$code" != "200" ]; then
+            echo "::error::La base no respondió (HTTP $code). ¿Supabase está pausado? Respuesta:"
+            head -c 500 resp.json || true
+            exit 1
+          fi
+          # Muestra solo los tamaños, sin datos
+          grep -oE '"(supabase|neon)":\{[^}]*\}' resp.json || true
