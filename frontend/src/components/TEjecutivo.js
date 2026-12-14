@@ -45,7 +45,9 @@ const cambio = (act, prev, mesNombre) => {
 function juntar(filas) {
   if (!filas.length) return null;
   const o = { rep: 0, dias: 0, bul: 0, bol: 0, cos: 0, rec: 0, per: 0, hc: 0, ha: 0, km: 0, fx: 0 };
-  filas.forEach((f) => { Object.keys(o).forEach((k) => { if (k === 'dias') o.dias = Math.max(o.dias, f.dias || 0); else o[k] += f[k] || 0; }); if (f.rch) o.rch = f.rch; if (f.fac) o.fac = f.fac; });
+  filas.forEach((f) => { Object.keys(o).forEach((k) => { if (k === 'dias') o.dias = Math.max(o.dias, f.dias || 0); else o[k] += f[k] || 0; }); if (f.rch) o.rch = f.rch; if (f.fac) o.fac = f.fac;
+    // romaneo por localidad (clientes, kilos, días): sirve para zonas en meses sin Registros
+    if (f.ro) { o.ro = o.ro || { pa: 0, kg: 0, dias: 0 }; o.ro.pa += f.ro.pa || 0; o.ro.kg += f.ro.kg || 0; o.ro.dias = Math.max(o.ro.dias, f.ro.dias || 0); } });
   return o;
 }
 // Indicadores derivados de una fila de resumen
@@ -168,14 +170,16 @@ export function TEjecutivo({ loggedInUser, onIr }) {
     const prevs = rango.map((m) => porMes[m]);
     return Object.keys(d).filter((k) => k !== '*' && (zona === 'todas' || (zona === 'tandil') === isT(k))).map((k) => {
       const fila = d[k]; const x = ind(fila);
-      return { nombre: k, fila, i: x, spark: prevs.map((p) => (p && p[k] ? ind(p[k])?.bulCam ?? null : null)) };
+      return { nombre: k, fila, i: x, spark: prevs.map((p) => (p && p[k] ? ind(p[k])?.bulCam ?? null : null)), sparkRo: prevs.map((p) => (p && p[k] && p[k].ro ? p[k].ro.pa : null)) };
     });
   }, [porMes, mes, zona, rango]);
+  const modoRo = !!i && !i.hayReg && localidades.some((l) => l.fila.ro);
   const ordenadas = useMemo(() => {
-    const val = (l) => ({ nombre: l.nombre.toLowerCase(), rep: l.fila.rep, bul: l.fila.bul, bulCam: l.i?.bulCam, bolCam: l.i?.bolCam, ocup: l.i?.ocup, cosBul: l.i?.cosBul, jornada: l.i?.jornada }[orden.k]);
+    const k = modoRo && orden.k === 'bul' ? 'pa' : orden.k; // sin Registros, el orden por defecto es por clientes del romaneo
+    const val = (l) => ({ nombre: l.nombre.toLowerCase(), rep: l.fila.rep, bul: l.fila.bul, bulCam: l.i?.bulCam, bolCam: l.i?.bolCam, ocup: l.i?.ocup, cosBul: l.i?.cosBul, jornada: l.i?.jornada, pa: l.fila.ro?.pa, kg: l.fila.ro?.kg, dias: l.fila.ro?.dias }[k]);
     const q = buscar.trim().toLowerCase();
     return localidades.filter((l) => !q || l.nombre.toLowerCase().includes(q)).sort((x, y) => { const p = val(x), q = val(y); if (p == null) return 1; if (q == null) return -1; return (p > q ? 1 : p < q ? -1 : 0) * orden.d; });
-  }, [localidades, orden, buscar]);
+  }, [localidades, orden, buscar, modoRo]);
   const hayJornada = localidades.some((l) => ok(l.i?.jornada));
 
   // Oportunidades por localidad, con un ahorro estimado para ordenarlas por plata
@@ -223,7 +227,8 @@ export function TEjecutivo({ loggedInUser, onIr }) {
     const out = [];
     out.push(<React.Fragment key="q">{i.hayReg
       ? <>Se hicieron <b>{f0(a.rep)} repartos</b> con <b>{f0(a.bul)} bultos</b> ({f0(i.bulCam)} por camión).</>
-      : <>Se hicieron <b>{f0(i.camiones)} rutas</b>{i.pdv ? <> y se atendieron <b>{f0(i.pdv)} puntos de venta</b></> : null}.</>}</React.Fragment>);
+      : i.camiones ? <>Se hicieron <b>{f0(i.camiones)} rutas</b>{i.pdv ? <> y se atendieron <b>{f0(i.pdv)} puntos de venta</b></> : null}.</>
+        : i.pdv ? <>Se atendieron <b>{f0(i.pdv)} puntos de venta</b>{a.ro && a.ro.kg ? <> con <b>{f1(a.ro.kg / 1000)} t</b> entregadas</> : null}.</> : null}</React.Fragment>);
     if (ok(i.cosBul)) {
       const c = ant && cambio(i.cosBul, ant.cosBul, nomPrev);
       out.push(<React.Fragment key="c"> El reparto costó <b>{fpC(a.cos)}</b>, o sea <b>{fp(i.cosBul)} por bulto</b>{c ? ` (${c})` : ''}.</React.Fragment>);
@@ -244,8 +249,16 @@ export function TEjecutivo({ loggedInUser, onIr }) {
   // Exporta la tabla de localidades tal como se ve (filtro y orden) a un CSV que abre Excel
   const exportarCSV = () => {
     const num = (n, d = 0) => (ok(n) ? Number(n).toFixed(d).replace('.', ',') : '');
+    if (modoRo) {
+      const filasRo = [['Localidad', 'Clientes entregados', 'Kilos', 'Días con entregas']];
+      ordenadas.forEach((l) => filasRo.push([l.nombre, l.fila.ro?.pa ?? '', num(l.fila.ro?.kg), l.fila.ro?.dias ?? '']));
+      return descargarCSV(filasRo);
+    }
     const filas = [['Localidad', 'Camiones', 'Bultos', 'Bultos por camión', 'Destinos por camión', 'Ocupación %', 'Costo por bulto', 'Jornada (h)', 'Costo total', 'Días']];
     ordenadas.forEach((l) => filas.push([l.nombre, l.fila.rep, num(l.fila.bul), num(l.i?.bulCam), num(l.i?.bolCam, 1), num(l.i?.ocup), num(l.i?.cosBul, 2), num(l.i?.jornada, 1), num(l.fila.cos), l.fila.dias]));
+    return descargarCSV(filas);
+  };
+  const descargarCSV = (filas) => {
     const csv = '\ufeff' + filas.map((f) => f.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `localidades-${mes}${zona !== 'todas' ? '-' + zona : ''}.csv`;
@@ -394,14 +407,38 @@ export function TEjecutivo({ loggedInUser, onIr }) {
             )}
           </Seccion>
 
-          <Seccion id="localidades" forzarAbierta={imprimiendo} titulo={`Localidades${localidades.length ? ` (${localidades.length})` : ''}`} sub="Tocá una para ver su detalle. Ordená con los títulos de las columnas."
+          <Seccion id="localidades" forzarAbierta={imprimiendo} titulo={`Localidades${localidades.length ? ` (${localidades.length})` : ''}`} sub={modoRo ? <>Este mes no tiene Registros cargados: se muestran los clientes y kilos entregados según el romaneo del ruteador.</> : 'Tocá una para ver su detalle. Ordená con los títulos de las columnas.'}
             acciones={localidades.length > 0 && (
               <>
                 <input className="ej-buscar" type="search" placeholder="Buscar localidad…" value={buscar} onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar localidad" />
                 <button className="ej-btn" onClick={exportarCSV} title="Descarga la tabla en un archivo que abre Excel">↓ Exportar CSV</button>
               </>
             )}>
-            {localidades.length ? (ordenadas.length ? (
+            {localidades.length ? (ordenadas.length ? (modoRo ? (
+              <div className="ej-scroll">
+                <table className="ej-tabla">
+                  <thead><tr><Th k="nombre">Localidad</Th><Th k="pa">Clientes</Th><Th k="kg">Toneladas</Th><Th k="dias">Días</Th><th style={{ cursor: 'default' }}>Tendencia</th></tr></thead>
+                  <tbody>
+                    {ordenadas.map((l) => {
+                      const ro = l.fila.ro || {};
+                      const part = a.ro && a.ro.pa ? ((ro.pa || 0) / a.ro.pa) * 100 : 0;
+                      return (
+                        <tr key={l.nombre} style={{ cursor: 'default' }}>
+                          <td className="nom">{lindo(l.nombre)}{zona === 'todas' && zonaDe(l.nombre) && <span className="ej-zona">{zonaDe(l.nombre)}</span>}</td>
+                          <td className="ej-part" title={`${f1(part)}% de los clientes del período`}>{ro.pa ? f0(ro.pa) : '—'}<i style={{ width: `${Math.min(100, part)}%` }} /></td>
+                          <td>{ro.kg ? f1(ro.kg / 1000) : '—'}</td>
+                          <td>{ro.dias || '—'}</td>
+                          <td><Spark valores={l.sparkRo} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  {a.ro && (
+                    <tfoot><tr><td className="nom">Total</td><td>{f0(a.ro.pa)}</td><td>{f1(a.ro.kg / 1000)}</td><td>{a.ro.dias}</td><td /></tr></tfoot>
+                  )}
+                </table>
+              </div>
+            ) : (
               <div className="ej-scroll">
                 <table className="ej-tabla">
                   <thead><tr><Th k="nombre">Localidad</Th><Th k="rep">Camiones</Th><Th k="bul">Bultos</Th><Th k="bulCam">Bult./cam.</Th><Th k="bolCam">Dest./cam.</Th><Th k="ocup">Ocupación</Th><Th k="cosBul">$/bulto</Th>{hayJornada && <Th k="jornada">Jornada</Th>}<th style={{ cursor: 'default' }}>Tendencia</th></tr></thead>
@@ -451,7 +488,7 @@ export function TEjecutivo({ loggedInUser, onIr }) {
                   )}
                 </table>
               </div>
-            ) : <div className="ej-vacio">Ninguna localidad coincide con «{buscar}».</div>) : <div className="ej-vacio">Sin localidades para este período.</div>}
+            )) : <div className="ej-vacio">Ninguna localidad coincide con «{buscar}».</div>) : <div className="ej-vacio">Sin localidades para este período.</div>}
           </Seccion>
 
           {!imprimiendo && <Seccion id="mapa" titulo="Mapa de entregas" abiertaInicial={false} sub={<>Clientes entregados en {mesLargo(mes)} según el romaneo del ruteador.</>}>
